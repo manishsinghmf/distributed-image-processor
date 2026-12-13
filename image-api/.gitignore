@@ -1,0 +1,9 @@
+.env
+.env.*
+!.env.example
+.env.rustfs
+
+storage/
+dist/
+node_modules/
+test/

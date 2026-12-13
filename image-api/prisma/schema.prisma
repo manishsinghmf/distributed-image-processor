@@ -1,0 +1,44 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum JobStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+model ImageJob {
+  id String @id @default(uuid())
+
+  originalFilename  String
+  originalRustfsKey String @unique
+  mimeType          String
+  sizeBytes         Int
+
+  processedRustfsKey String? @unique
+
+  status JobStatus @default(PENDING)
+
+  attempts     Int     @default(0)
+  errorMessage String?
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  startedAt   DateTime?
+  completedAt DateTime?
+
+  @@index([status, createdAt])
+  @@map("image_jobs")
+}
