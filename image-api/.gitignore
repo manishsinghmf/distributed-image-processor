@@ -3,7 +3,7 @@
 !.env.example
 .env.rustfs
 
-storage/
+/storage/
 dist/
 node_modules/
 test/
