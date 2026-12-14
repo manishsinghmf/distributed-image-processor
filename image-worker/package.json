@@ -7,7 +7,9 @@
   "scripts": {
     "dev": "tsx watch src/index.ts",
     "build": "tsc",
-    "start": "node dist/index.js"
+    "start": "node dist/index.js",
+    "test:rabbitmq": "tsx src/scripts/test.rabbitmq.ts",
+    "test:queue-topology": "tsx src/scripts/test.queue.topology.ts"
   },
   "keywords": [],
   "author": "",

@@ -21,6 +21,10 @@ const envSchema = z.object({
   WORKER_CONCURRENCY: z.coerce.number().int().positive().default(2),
   WORKER_PREFETCH: z.coerce.number().int().positive().default(2),
   MAX_RETRIES: z.coerce.number().int().nonnegative().default(3),
+
+  RETRY_QUEUE: z.string().min(1).default("image.processing.retry"),
+  DLQ_QUEUE: z.string().min(1).default("image.processing.dlq"),
+  RETRY_DELAY_MS: z.coerce.number().int().positive().default(30000),
 });
 
 const result = envSchema.safeParse(process.env);
