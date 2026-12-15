@@ -1,23 +1,32 @@
-
 import pool from "./db/pool.js";
-import { env } from "./config/env.js";
+import { closeRabbitMQ } from "./queues/connection.js";
+import { startWorker } from "./worker.js";
 
-async function startWorker() {
+async function main(): Promise<void> {
   try {
-    const result = await pool.query("SELECT current_database() AS database");
+    await startWorker();
 
-    console.log("Worker configuration loaded");
-    console.log(`Environment: ${env.NODE_ENV}`);
-    console.log(`Database connected: ${result.rows[0].database}`);
-    console.log(`Worker concurrency: ${env.WORKER_CONCURRENCY}`);
-    console.log(`RabbitMQ prefetch: ${env.WORKER_PREFETCH}`);
+    let shuttingDown = false;
+    const shutdown = (signal: string) => {
+      if (shuttingDown) return;
+      shuttingDown = true;
+      console.log(`${signal} received. Shutting down worker...`);
 
-    await pool.end();
+      void (async () => {
+        await closeRabbitMQ();
+        await pool.end();
+        process.exit(0);
+      })();
+    };
+
+    process.once("SIGINT", () => shutdown("SIGINT"));
+    process.once("SIGTERM", () => shutdown("SIGTERM"));
   } catch (error) {
-    console.error("Worker initialization failed:", error);
+    console.error("Worker startup failed:", error);
+    await closeRabbitMQ();
     await pool.end();
-    process.exit(1);
+    process.exitCode = 1;
   }
 }
 
-startWorker();
+void main();
