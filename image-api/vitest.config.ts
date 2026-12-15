@@ -14,6 +14,7 @@ export default defineConfig({
         "src/controllers/**/*.ts",
         "src/routes/**/*.ts",
         "src/services/**/*.ts",
+        "src/types/**/*.ts",
       ],
       exclude: ["src/**/*.d.ts"],
       thresholds: {

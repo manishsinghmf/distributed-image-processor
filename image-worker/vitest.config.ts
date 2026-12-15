@@ -9,7 +9,12 @@ export default defineConfig({
     restoreMocks: true,
     coverage: {
       provider: "v8",
-      include: ["src/queues/**/*.ts", "src/worker.ts"],
+      include: [
+        "src/queues/**/*.ts",
+        "src/services/**/*.ts",
+        "src/types/**/*.ts",
+        "src/worker.ts",
+      ],
       exclude: ["src/**/*.d.ts", "src/scripts/**/*.ts"],
       thresholds: {
         statements: 71,

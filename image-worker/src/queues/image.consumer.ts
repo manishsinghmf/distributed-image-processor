@@ -1,27 +1,13 @@
 import type { ConsumeMessage } from "amqplib";
-import sharp from "sharp";
-import { z } from "zod";
 import pool from "../db/pool.js";
 import { env } from "../config/env.js";
 import { downloadObject, uploadObject } from "../storage/rustfs.js";
+import { processImage } from "../services/image.processor.js";
+import {
+  imageProcessingMessageSchema,
+  type ImageProcessingMessage,
+} from "../types/imageJob.js";
 import { getRabbitChannel } from "./connection.js";
-
-const imageJobMessageSchema = z.object({
-  jobId: z.string().min(1),
-  originalRustfsKey: z.string().min(1),
-  mimeType: z.string().min(1),
-  operations: z.object({
-    resize: z
-      .object({
-        width: z.number().int().positive(),
-        height: z.number().int().positive(),
-      })
-      .optional(),
-    grayscale: z.boolean().optional(),
-  }),
-});
-
-type ImageJobMessage = z.infer<typeof imageJobMessageSchema>;
 
 function parseRetryCount(message: ConsumeMessage): number {
   const rawRetryCount = message.properties.headers?.["x-retry-count"];
@@ -67,7 +53,7 @@ async function updateFailureStatus(
 async function processJob(
   channel: Awaited<ReturnType<typeof getRabbitChannel>>,
   message: ConsumeMessage,
-  job: ImageJobMessage,
+  job: ImageProcessingMessage,
 ): Promise<void> {
   const update = await pool.query<{ attempts: number }>(
     `UPDATE image_jobs
@@ -83,21 +69,7 @@ async function processJob(
   }
 
   const original = await downloadObject(job.originalRustfsKey);
-  let processor = sharp(original);
-
-  if (job.operations.resize) {
-    processor = processor.resize(
-      job.operations.resize.width,
-      job.operations.resize.height,
-      { fit: "inside", withoutEnlargement: true },
-    );
-  }
-
-  if (job.operations.grayscale) {
-    processor = processor.grayscale();
-  }
-
-  const processedImage = await processor.toBuffer();
+  const processedImage = await processImage(original, job.operations);
   const processedRustfsKey = `processed/${job.jobId}`;
 
   await uploadObject({
@@ -124,10 +96,12 @@ async function handleMessage(
   if (!message) return;
 
   const retryCount = parseRetryCount(message);
-  let job: ImageJobMessage;
+  let job: ImageProcessingMessage;
 
   try {
-    job = imageJobMessageSchema.parse(JSON.parse(message.content.toString()));
+    job = imageProcessingMessageSchema.parse(
+      JSON.parse(message.content.toString()),
+    );
   } catch (error) {
     console.error("Invalid image job message; moving it to the DLQ:", error);
     await routeToDeadLetterQueue(channel, message, retryCount);

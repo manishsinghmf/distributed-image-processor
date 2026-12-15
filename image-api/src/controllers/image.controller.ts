@@ -3,6 +3,8 @@ import type { Request, Response, NextFunction } from "express";
 
 import { uploadImage as uploadImageService } from "../services/image.service.js";
 import prisma from "../config/prisma.js";
+import { removeTempFile } from "../utils/file.utils.js";
+import { parseImageOperations } from "../types/imageOperations.js";
 
 export async function uploadImage(
   req: Request,
@@ -17,7 +19,18 @@ export async function uploadImage(
       });
     }
 
-    const imageJob = await uploadImageService(req.file);
+    let operations;
+    try {
+      operations = parseImageOperations(req.body?.operations);
+    } catch {
+      await removeTempFile(req.file.path);
+      return res.status(400).json({
+        success: false,
+        message: "Invalid processing operations",
+      });
+    }
+
+    const imageJob = await uploadImageService(req.file, operations);
 
     return res.status(201).json({
       success: true,
