@@ -137,6 +137,54 @@ describe("RabbitMQ image consumer", () => {
     expect(channel.sendToQueue).not.toHaveBeenCalled();
   });
 
+  it("accepts all supported Sharp options from a RabbitMQ message", async () => {
+    const source = await sharp({
+      create: {
+        width: 8,
+        height: 8,
+        channels: 3,
+        background: { r: 90, g: 100, b: 120 },
+      },
+    })
+      .png()
+      .toBuffer();
+    mocks.downloadObject.mockResolvedValue(source);
+    const handle = await startAndGetHandler();
+    const message = makeMessage({
+      ...job,
+      operations: {
+        blur: 1.5,
+        edgeDetection: true,
+        brightness: 1.2,
+        contrast: 0.8,
+      },
+    });
+
+    await handle(message);
+
+    expect(mocks.uploadObject).toHaveBeenCalledOnce();
+    expect(channel.ack).toHaveBeenCalledWith(message);
+    expect(channel.sendToQueue).not.toHaveBeenCalled();
+  });
+
+  it("dead-letters a message with invalid operation parameters", async () => {
+    const handle = await startAndGetHandler();
+    const message = makeMessage({
+      ...job,
+      operations: { blur: -2 },
+    });
+
+    await handle(message);
+
+    expect(channel.sendToQueue).toHaveBeenCalledWith(
+      "image.processing.dlq.test",
+      message.content,
+      expect.objectContaining({ persistent: true }),
+    );
+    expect(mocks.downloadObject).not.toHaveBeenCalled();
+    expect(channel.ack).toHaveBeenCalledWith(message);
+  });
+
   it("routes a processing failure to retry and acknowledges the original message", async () => {
     mocks.downloadObject.mockRejectedValue(new Error("RustFS unavailable"));
     const handle = await startAndGetHandler();

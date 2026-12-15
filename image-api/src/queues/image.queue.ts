@@ -5,18 +5,13 @@ import amqp, {
 } from "amqplib";
 
 import { env } from "../config/env.js";
+import type { ImageOperations } from "../types/imageOperations.js";
 
 export interface ImageProcessingMessage {
   jobId: string;
   originalRustfsKey: string;
   mimeType: string;
-  operations: {
-    resize?: {
-      width: number;
-      height: number;
-    };
-    grayscale?: boolean;
-  };
+  operations: ImageOperations;
 }
 
 let connection: Connection | undefined;

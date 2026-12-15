@@ -5,8 +5,15 @@ import { createImageJob } from "../repositories/image.repository.js";
 import { uploadObject, deleteObject } from "../storage/rustfs.js";
 import { removeTempFile } from "../utils/file.utils.js";
 import { publishImageJob } from "../queues/image.queue.js";
+import {
+  defaultImageOperations,
+  type ImageOperations,
+} from "../types/imageOperations.js";
 
-export async function uploadImage(file: Express.Multer.File) {
+export async function uploadImage(
+  file: Express.Multer.File,
+  operations: ImageOperations = defaultImageOperations,
+) {
   const originalRustfsKey = `originals/${file.filename}`;
 
   try {
@@ -30,13 +37,7 @@ export async function uploadImage(file: Express.Multer.File) {
         jobId: job.id,
         originalRustfsKey: job.originalRustfsKey,
         mimeType: job.mimeType,
-        operations: {
-          resize: {
-            width: 800,
-            height: 600,
-          },
-          grayscale: true,
-        },
+        operations,
       });
 
       return job;

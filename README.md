@@ -22,3 +22,21 @@ and store results. The Stats API exposes system statistics and metrics.
 - stats-api/
 - infrastructure/
 - docs/
+
+## Image Processing Options
+
+The Image API accepts processing options as JSON in the multipart `operations`
+field. If the field is omitted, it resizes to 800 × 600 and converts the image
+to grayscale.
+
+```bash
+curl -X POST http://localhost:4001/api/images \
+  -F 'image=@/path/to/image.png' \
+  -F 'operations={"resize":{"width":640,"height":480},"grayscale":true,"blur":1.5,"edgeDetection":true,"brightness":1.1,"contrast":0.9}'
+```
+
+Supported options are `resize` (positive integer width and height), `grayscale`
+(boolean), `blur` (Sharp Gaussian blur sigma from 0.3 to 1000), `edgeDetection`
+(boolean Laplacian edge filter), and `brightness` and `contrast` (multipliers
+from 0 to 2; 1 leaves that adjustment neutral). Invalid JSON or option values
+are rejected with HTTP 400.

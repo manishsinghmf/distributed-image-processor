@@ -75,6 +75,21 @@ describe("uploadImage service", () => {
     expect(mocks.removeTempFile).toHaveBeenCalledWith(file.path);
   });
 
+  it("publishes the requested processing operations", async () => {
+    const operations = {
+      blur: 2.5,
+      edgeDetection: true,
+      brightness: 1.2,
+      contrast: 0.8,
+    };
+
+    await uploadImage(file, operations);
+
+    expect(mocks.publishImageJob).toHaveBeenCalledWith(
+      expect.objectContaining({ operations }),
+    );
+  });
+
   it("deletes the stored original if job creation fails", async () => {
     const error = new Error("database unavailable");
     mocks.createImageJob.mockRejectedValue(error);

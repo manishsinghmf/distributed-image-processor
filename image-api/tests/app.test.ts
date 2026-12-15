@@ -68,6 +68,69 @@ describe("Image API", () => {
       data: { id: "job-123", originalFilename: "sample.png", status: "PENDING" },
     });
     expect(mocks.uploadImage).toHaveBeenCalledOnce();
+    expect(mocks.uploadImage).toHaveBeenCalledWith(
+      expect.any(Object),
+      { resize: { width: 800, height: 600 }, grayscale: true },
+    );
+  });
+
+  it("accepts processing options submitted as multipart JSON", async () => {
+    const job = {
+      id: "job-with-options",
+      originalFilename: "sample.png",
+      status: "PENDING",
+      createdAt: new Date("2026-01-01T00:00:00.000Z"),
+    };
+    const operations = {
+      resize: { width: 640, height: 480 },
+      blur: 2.5,
+      edgeDetection: true,
+      brightness: 1.2,
+      contrast: 0.8,
+    };
+    mocks.uploadImage.mockResolvedValue(job);
+
+    const response = await request(app)
+      .post("/api/images")
+      .field("operations", JSON.stringify(operations))
+      .attach("image", Buffer.from("fake image bytes"), {
+        filename: "sample.png",
+        contentType: "image/png",
+      });
+
+    expect(response.status).toBe(201);
+    expect(mocks.uploadImage).toHaveBeenCalledWith(expect.any(Object), operations);
+  });
+
+  it("rejects invalid processing options and does not create a job", async () => {
+    const response = await request(app)
+      .post("/api/images")
+      .field("operations", JSON.stringify({ blur: -2 }))
+      .attach("image", Buffer.from("fake image bytes"), {
+        filename: "sample.png",
+        contentType: "image/png",
+      });
+
+    expect(response.status).toBe(400);
+    expect(response.body).toMatchObject({
+      success: false,
+      message: "Invalid processing operations",
+    });
+    expect(mocks.uploadImage).not.toHaveBeenCalled();
+  });
+
+  it("rejects malformed processing options JSON", async () => {
+    const response = await request(app)
+      .post("/api/images")
+      .field("operations", "{bad json")
+      .attach("image", Buffer.from("fake image bytes"), {
+        filename: "sample.png",
+        contentType: "image/png",
+      });
+
+    expect(response.status).toBe(400);
+    expect(response.body.message).toBe("Invalid processing operations");
+    expect(mocks.uploadImage).not.toHaveBeenCalled();
   });
 
   it("returns a job when the requested ID exists", async () => {
