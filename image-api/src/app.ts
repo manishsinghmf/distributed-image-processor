@@ -3,6 +3,7 @@ import cors from "cors";
 import helmet from "helmet";
 import morgan from "morgan";
 import imageRoutes from "./routes/image.routes.js";
+import jobRoutes from "./routes/job.routes.js";
 
 const app = express();
 
@@ -17,5 +18,6 @@ app.get("/health", (req, res) => {
 });
 
 app.use("/api/images", imageRoutes);
+app.use("/jobs", jobRoutes);
 
 export default app;

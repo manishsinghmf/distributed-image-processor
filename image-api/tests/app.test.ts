@@ -5,6 +5,7 @@ import { unlink } from "node:fs/promises";
 const mocks = vi.hoisted(() => ({
   uploadImage: vi.fn(),
   findUnique: vi.fn(),
+  downloadObject: vi.fn(),
 }));
 
 vi.mock("../src/services/image.service.js", () => ({
@@ -13,6 +14,10 @@ vi.mock("../src/services/image.service.js", () => ({
 
 vi.mock("../src/config/prisma.js", () => ({
   default: { imageJob: { findUnique: mocks.findUnique } },
+}));
+
+vi.mock("../src/storage/rustfs.js", () => ({
+  downloadObject: mocks.downloadObject,
 }));
 
 import app from "../src/app.js";
@@ -164,6 +169,82 @@ describe("Image API", () => {
       success: false,
       message: "Invalid image job ID",
     });
+    expect(mocks.findUnique).not.toHaveBeenCalled();
+  });
+
+  it("returns processed image bytes for a completed job", async () => {
+    const image = Buffer.from([137, 80, 78, 71]);
+    mocks.findUnique.mockResolvedValue({
+      id: "job-123",
+      status: "COMPLETED",
+      mimeType: "image/png",
+      originalFilename: "sample.png",
+      processedRustfsKey: "processed/job-123",
+    });
+    mocks.downloadObject.mockResolvedValue(image);
+
+    const response = await request(app).get("/jobs/job-123/result");
+
+    expect(response.status).toBe(200);
+    expect(response.headers["content-type"]).toMatch(/image\/png/);
+    expect(Buffer.isBuffer(response.body)).toBe(true);
+    expect(response.body).toEqual(image);
+    expect(mocks.downloadObject).toHaveBeenCalledWith("processed/job-123");
+  });
+
+  it("returns 404 when the result job does not exist", async () => {
+    mocks.findUnique.mockResolvedValue(null);
+
+    const response = await request(app).get("/jobs/missing-job/result");
+
+    expect(response.status).toBe(404);
+    expect(response.body).toMatchObject({
+      success: false,
+      message: "Image job not found",
+    });
+    expect(mocks.downloadObject).not.toHaveBeenCalled();
+  });
+
+  it.each(["PENDING", "PROCESSING", "FAILED"])(
+    "returns 409 when the job status is %s",
+    async (status) => {
+      mocks.findUnique.mockResolvedValue({
+        id: "job-123",
+        status,
+        processedRustfsKey: null,
+      });
+
+      const response = await request(app).get("/jobs/job-123/result");
+
+      expect(response.status).toBe(409);
+      expect(response.body).toMatchObject({
+        success: false,
+        message: "Image result is not available",
+        data: { status },
+      });
+      expect(mocks.downloadObject).not.toHaveBeenCalled();
+    },
+  );
+
+  it("returns 409 if a completed job has no result key", async () => {
+    mocks.findUnique.mockResolvedValue({
+      id: "job-123",
+      status: "COMPLETED",
+      processedRustfsKey: null,
+    });
+
+    const response = await request(app).get("/jobs/job-123/result");
+
+    expect(response.status).toBe(409);
+    expect(response.body.message).toBe("Image result is not available");
+    expect(mocks.downloadObject).not.toHaveBeenCalled();
+  });
+
+  it("rejects a blank result job ID", async () => {
+    const response = await request(app).get("/jobs/%20/result");
+
+    expect(response.status).toBe(400);
+    expect(response.body.message).toBe("Invalid image job ID");
     expect(mocks.findUnique).not.toHaveBeenCalled();
   });
 });
