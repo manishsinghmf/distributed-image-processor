@@ -1,6 +1,7 @@
 
 import {
   S3Client,
+  GetObjectCommand,
   PutObjectCommand,
   DeleteObjectCommand,
 } from "@aws-sdk/client-s3";
@@ -39,4 +40,19 @@ export async function deleteObject(key: string) {
       Key: key,
     }),
   );
+}
+
+export async function downloadObject(key: string): Promise<Buffer> {
+  const response = await rustfsClient.send(
+    new GetObjectCommand({
+      Bucket: env.RUSTFS_BUCKET,
+      Key: key,
+    }),
+  );
+
+  if (!response.Body) {
+    throw new Error(`Empty RustFS object: ${key}`);
+  }
+
+  return Buffer.from(await response.Body.transformToByteArray());
 }

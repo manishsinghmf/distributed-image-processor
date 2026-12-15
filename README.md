@@ -40,3 +40,13 @@ Supported options are `resize` (positive integer width and height), `grayscale`
 (boolean Laplacian edge filter), and `brightness` and `contrast` (multipliers
 from 0 to 2; 1 leaves that adjustment neutral). Invalid JSON or option values
 are rejected with HTTP 400.
+
+Retrieve a completed result with:
+
+```bash
+curl http://localhost:4001/jobs/JOB_ID/result --output processed-image.png
+```
+
+The result endpoint returns the processed image with its original image MIME
+type. It returns HTTP 409 while processing is pending or in progress, and for
+failed jobs; the job status endpoint includes failure details.
