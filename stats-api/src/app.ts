@@ -1,0 +1,27 @@
+import express, { type ErrorRequestHandler } from "express";
+import statsRoutes from "./routes/stats.routes.js";
+
+const app = express();
+
+app.get("/health", (_req, res) => {
+  res.status(200).json({ message: "Stats API is running" });
+});
+
+app.use(statsRoutes);
+
+const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
+  const statusCode =
+    typeof error?.statusCode === "number" ? error.statusCode : 500;
+  const message =
+    statusCode === 503
+      ? "Stats service is temporarily unavailable"
+      : "Internal server error";
+
+  console.error("Stats API request failed:", error);
+
+  res.status(statusCode).json({ success: false, message });
+};
+
+app.use(errorHandler);
+
+export default app;

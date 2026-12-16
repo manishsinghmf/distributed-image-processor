@@ -23,6 +23,11 @@ and store results. The Stats API exposes system statistics and metrics.
 - infrastructure/
 - docs/
 
+## Stats API
+
+The Stats API exposes persistent job statistics and Prometheus metrics. See
+[stats-api/README.md](stats-api/README.md) for configuration and run commands.
+
 ## Image Processing Options
 
 The Image API accepts processing options as JSON in the multipart `operations`
