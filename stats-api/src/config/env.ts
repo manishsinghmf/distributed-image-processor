@@ -7,6 +7,7 @@ const envSchema = z.object({
   DATABASE_URL: z.string().url(),
   RABBITMQ_URL: z.string().url(),
   IMAGE_PROCESSING_QUEUE: z.string().min(1),
+  IMAGE_API_BASE_URL: z.string().url().default("http://localhost:4001"),
 });
 
 const parsedEnv = envSchema.safeParse(process.env);
