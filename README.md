@@ -55,6 +55,9 @@ API using the project's `@aws-sdk/client-s3` dependency. RustFS remains the
 storage server. See [Docker and Kubernetes setup](infrastructure/kubernetes/README.md)
 for local cluster image builds, secrets, database migrations, and deployment.
 
+GitHub Actions runs build and test checks for each Node.js service and validates
+the Docker Compose configuration and service images on pushes and pull requests.
+
 ### Swagger UI: “Failed to fetch”
 
 Open the combined Swagger UI from your host browser at
