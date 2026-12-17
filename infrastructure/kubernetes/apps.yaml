@@ -1,0 +1,243 @@
+apiVersion: batch/v1
+kind: Job
+metadata: {name: rustfs-init, namespace: dip}
+spec:
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: create-bucket
+          image: dip-rustfs-init:local
+          imagePullPolicy: IfNotPresent
+          command: ["/bin/sh", "-c"]
+          args: ["node", "/app/service/create-bucket.mjs"]
+          env:
+            - {name: RUSTFS_ENDPOINT, value: http://rustfs:9000}
+            - {name: RUSTFS_REGION, value: us-east-1}
+            - {name: RUSTFS_BUCKET, value: images}
+            - name: RUSTFS_ACCESS_KEY
+              valueFrom: {secretKeyRef: {name: dip-secrets, key: RUSTFS_ACCESS_KEY}}
+            - name: RUSTFS_SECRET_KEY
+              valueFrom: {secretKeyRef: {name: dip-secrets, key: RUSTFS_SECRET_KEY}}
+---
+apiVersion: batch/v1
+kind: Job
+metadata: {name: auth-migrate, namespace: dip}
+spec:
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: migrate
+          image: dip-auth-api:local
+          imagePullPolicy: IfNotPresent
+          command: ["node", "dist/scripts/migrate.js"]
+          env:
+            - name: DATABASE_URL
+              value: postgresql://dip:$(POSTGRES_PASSWORD)@postgres:5432/dip
+            - name: POSTGRES_PASSWORD
+              valueFrom: {secretKeyRef: {name: dip-secrets, key: POSTGRES_PASSWORD}}
+---
+apiVersion: batch/v1
+kind: Job
+metadata: {name: image-migrate, namespace: dip}
+spec:
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: migrate
+          image: dip-image-api:local
+          imagePullPolicy: IfNotPresent
+          command: ["npx", "prisma", "migrate", "deploy"]
+          env:
+            - name: DATABASE_URL
+              value: postgresql://dip:$(POSTGRES_PASSWORD)@postgres:5432/dip
+            - name: POSTGRES_PASSWORD
+              valueFrom: {secretKeyRef: {name: dip-secrets, key: POSTGRES_PASSWORD}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: auth-api, namespace: dip}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: auth-api}}
+  template:
+    metadata: {labels: {app: auth-api}}
+    spec:
+      containers:
+        - name: auth-api
+          image: dip-auth-api:local
+          imagePullPolicy: IfNotPresent
+          ports: [{containerPort: 4002}]
+          envFrom: [{configMapRef: {name: dip-config}}]
+          env:
+            - {name: PORT, value: "4002"}
+            - name: DATABASE_URL
+              value: postgresql://dip:$(POSTGRES_PASSWORD)@postgres:5432/dip
+            - name: POSTGRES_PASSWORD
+              valueFrom: {secretKeyRef: {name: dip-secrets, key: POSTGRES_PASSWORD}}
+            - name: JWT_PRIVATE_KEY
+              valueFrom: {secretKeyRef: {name: dip-secrets, key: JWT_PRIVATE_KEY}}
+            - name: JWT_PUBLIC_KEY
+              valueFrom: {secretKeyRef: {name: dip-secrets, key: JWT_PUBLIC_KEY}}
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {cpu: 500m, memory: 512Mi}
+          readinessProbe:
+            httpGet: {path: /health, port: 4002}
+            initialDelaySeconds: 5
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata: {name: auth-api, namespace: dip}
+spec:
+  selector: {app: auth-api}
+  ports: [{port: 4002, targetPort: 4002}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: image-api, namespace: dip}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: image-api}}
+  template:
+    metadata: {labels: {app: image-api}}
+    spec:
+      containers:
+        - name: image-api
+          image: dip-image-api:local
+          imagePullPolicy: IfNotPresent
+          ports: [{containerPort: 4001}]
+          envFrom: [{configMapRef: {name: dip-config}}]
+          env:
+            - {name: PORT, value: "4001"}
+            - name: DATABASE_URL
+              value: postgresql://dip:$(POSTGRES_PASSWORD)@postgres:5432/dip
+            - name: POSTGRES_PASSWORD
+              valueFrom: {secretKeyRef: {name: dip-secrets, key: POSTGRES_PASSWORD}}
+            - name: RABBITMQ_URL
+              value: amqp://$(RABBITMQ_USER):$(RABBITMQ_PASSWORD)@rabbitmq:5672
+            - name: RABBITMQ_USER
+              valueFrom: {secretKeyRef: {name: dip-secrets, key: RABBITMQ_USER}}
+            - name: RABBITMQ_PASSWORD
+              valueFrom: {secretKeyRef: {name: dip-secrets, key: RABBITMQ_PASSWORD}}
+            - {name: RUSTFS_ENDPOINT, value: http://rustfs:9000}
+            - name: RUSTFS_ACCESS_KEY
+              valueFrom: {secretKeyRef: {name: dip-secrets, key: RUSTFS_ACCESS_KEY}}
+            - name: RUSTFS_SECRET_KEY
+              valueFrom: {secretKeyRef: {name: dip-secrets, key: RUSTFS_SECRET_KEY}}
+            - name: JWT_PUBLIC_KEY
+              valueFrom: {secretKeyRef: {name: dip-secrets, key: JWT_PUBLIC_KEY}}
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {cpu: 500m, memory: 512Mi}
+          readinessProbe:
+            httpGet: {path: /health, port: 4001}
+            initialDelaySeconds: 5
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata: {name: image-api, namespace: dip}
+spec:
+  selector: {app: image-api}
+  ports: [{port: 4001, targetPort: 4001}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: image-worker, namespace: dip}
+spec:
+  replicas: 2
+  selector: {matchLabels: {app: image-worker}}
+  template:
+    metadata: {labels: {app: image-worker}}
+    spec:
+      containers:
+        - name: image-worker
+          image: dip-image-worker:local
+          imagePullPolicy: IfNotPresent
+          envFrom: [{configMapRef: {name: dip-config}}]
+          env:
+            - name: DATABASE_URL
+              value: postgresql://dip:$(POSTGRES_PASSWORD)@postgres:5432/dip
+            - name: POSTGRES_PASSWORD
+              valueFrom: {secretKeyRef: {name: dip-secrets, key: POSTGRES_PASSWORD}}
+            - name: RABBITMQ_URL
+              value: amqp://$(RABBITMQ_USER):$(RABBITMQ_PASSWORD)@rabbitmq:5672
+            - name: RABBITMQ_USER
+              valueFrom: {secretKeyRef: {name: dip-secrets, key: RABBITMQ_USER}}
+            - name: RABBITMQ_PASSWORD
+              valueFrom: {secretKeyRef: {name: dip-secrets, key: RABBITMQ_PASSWORD}}
+            - {name: RUSTFS_ENDPOINT, value: http://rustfs:9000}
+            - name: RUSTFS_ACCESS_KEY
+              valueFrom: {secretKeyRef: {name: dip-secrets, key: RUSTFS_ACCESS_KEY}}
+            - name: RUSTFS_SECRET_KEY
+              valueFrom: {secretKeyRef: {name: dip-secrets, key: RUSTFS_SECRET_KEY}}
+            - {name: WORKER_CONCURRENCY, value: "2"}
+            - {name: WORKER_PREFETCH, value: "2"}
+          resources:
+            requests: {cpu: 500m, memory: 512Mi}
+            limits: {cpu: 1500m, memory: 2Gi}
+          lifecycle:
+            preStop: {exec: {command: ["/bin/sh", "-c", "sleep 5"]}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: stats-api, namespace: dip}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: stats-api}}
+  template:
+    metadata: {labels: {app: stats-api}}
+    spec:
+      containers:
+        - name: stats-api
+          image: dip-stats-api:local
+          imagePullPolicy: IfNotPresent
+          ports: [{containerPort: 4003}]
+          envFrom: [{configMapRef: {name: dip-config}}]
+          env:
+            - {name: PORT, value: "4003"}
+            - name: DATABASE_URL
+              value: postgresql://dip:$(POSTGRES_PASSWORD)@postgres:5432/dip
+            - name: POSTGRES_PASSWORD
+              valueFrom: {secretKeyRef: {name: dip-secrets, key: POSTGRES_PASSWORD}}
+            - name: RABBITMQ_URL
+              value: amqp://$(RABBITMQ_USER):$(RABBITMQ_PASSWORD)@rabbitmq:5672
+            - name: RABBITMQ_USER
+              valueFrom: {secretKeyRef: {name: dip-secrets, key: RABBITMQ_USER}}
+            - name: RABBITMQ_PASSWORD
+              valueFrom: {secretKeyRef: {name: dip-secrets, key: RABBITMQ_PASSWORD}}
+            - name: JWT_PUBLIC_KEY
+              valueFrom: {secretKeyRef: {name: dip-secrets, key: JWT_PUBLIC_KEY}}
+            - {name: IMAGE_API_BASE_URL, value: http://image-api:4001}
+            - {name: AUTH_API_BASE_URL, value: http://auth-api:4002}
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {cpu: 500m, memory: 512Mi}
+          readinessProbe:
+            httpGet: {path: /health, port: 4003}
+            initialDelaySeconds: 5
+            periodSeconds: 10
+---
+apiVersion: v1
+kind: Service
+metadata: {name: stats-api, namespace: dip}
+spec:
+  selector: {app: stats-api}
+  ports: [{port: 4003, targetPort: 4003}]
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata: {name: image-api, namespace: dip}
+spec:
+  rules:
+    - host: dip.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service: {name: image-api, port: {number: 4001}}

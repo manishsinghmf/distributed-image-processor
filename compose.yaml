@@ -1,0 +1,153 @@
+name: distributed-image-processor
+
+x-app-env: &app-env
+  NODE_ENV: production
+  DATABASE_URL: postgresql://${POSTGRES_USER:-dip}:${POSTGRES_PASSWORD:-dip-local-password}@postgres:5432/${POSTGRES_DB:-dip}
+  RABBITMQ_URL: amqp://${RABBITMQ_USER:-dip}:${RABBITMQ_PASSWORD:-dip-local-password}@rabbitmq:5672
+  RABBITMQ_USER: ${RABBITMQ_USER:-dip}
+  RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-dip-local-password}
+  IMAGE_PROCESSING_QUEUE: image.processing
+  RUSTFS_ENDPOINT: http://rustfs:9000
+  RUSTFS_REGION: us-east-1
+  RUSTFS_BUCKET: images
+  RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:-dip-local-access}
+  RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY:-dip-local-secret}
+  JWT_ISSUER: ${JWT_ISSUER:-distributed-image-processor-auth}
+  JWT_AUDIENCE: ${JWT_AUDIENCE:-distributed-image-processor-api}
+  JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY:?Set JWT_PUBLIC_KEY in .env (escaped \n allowed)}
+
+services:
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-dip}
+      POSTGRES_USER: ${POSTGRES_USER:-dip}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dip-local-password}
+    ports: ["127.0.0.1:5434:5432"]
+    volumes: [postgres-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-dip}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-dip-local-password}
+    ports: ["127.0.0.1:5672:5672", "127.0.0.1:15672:15672"]
+    volumes: [rabbitmq-data:/var/lib/rabbitmq]
+    healthcheck:
+      test: ["CMD-SHELL", "rabbitmq-diagnostics -q ping && rabbitmq-diagnostics -q check_port_connectivity"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  rustfs:
+    image: rustfs/rustfs:latest
+    restart: unless-stopped
+    security_opt: [no-new-privileges:true]
+    ports: ["127.0.0.1:9000:9000", "127.0.0.1:9001:9001"]
+    environment:
+      RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:-dip-local-access}
+      RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY:-dip-local-secret}
+      RUSTFS_VOLUMES: /data
+      RUSTFS_ADDRESS: 0.0.0.0:9000
+      RUSTFS_CONSOLE_ADDRESS: 0.0.0.0:9001
+      RUSTFS_CONSOLE_ENABLE: "true"
+      RUSTFS_OBS_LOGGER_LEVEL: info
+    volumes: [rustfs-data:/data]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:9000/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  rustfs-init:
+    build:
+      context: .
+      dockerfile: infrastructure/rustfs-init/Dockerfile
+    environment:
+      RUSTFS_ENDPOINT: http://rustfs:9000
+      RUSTFS_REGION: us-east-1
+      RUSTFS_BUCKET: images
+      RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:-dip-local-access}
+      RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY:-dip-local-secret}
+    depends_on:
+      rustfs: { condition: service_healthy }
+    restart: "no"
+
+  auth-migrate:
+    build: { context: ., dockerfile: Dockerfile.service, args: { SERVICE: auth-api } }
+    command: ["node", "dist/scripts/migrate.js"]
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-dip}:${POSTGRES_PASSWORD:-dip-local-password}@postgres:5432/${POSTGRES_DB:-dip}
+    depends_on:
+      postgres: { condition: service_healthy }
+    restart: "no"
+
+  image-migrate:
+    build: { context: ., dockerfile: Dockerfile.service, args: { SERVICE: image-api } }
+    command: ["npx", "prisma", "migrate", "deploy"]
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-dip}:${POSTGRES_PASSWORD:-dip-local-password}@postgres:5432/${POSTGRES_DB:-dip}
+    depends_on:
+      postgres: { condition: service_healthy }
+    restart: "no"
+
+  auth-api:
+    build: { context: ., dockerfile: Dockerfile.service, args: { SERVICE: auth-api } }
+    environment:
+      <<: *app-env
+      PORT: 4002
+      ACCESS_TOKEN_TTL_SECONDS: ${ACCESS_TOKEN_TTL_SECONDS:-3600}
+      CORS_ORIGINS: ${CORS_ORIGINS:-*}
+      JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY:?Set JWT_PRIVATE_KEY in .env}
+    ports: ["127.0.0.1:4002:4002"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      auth-migrate: { condition: service_completed_successfully }
+
+  image-api:
+    build: { context: ., dockerfile: Dockerfile.service, args: { SERVICE: image-api } }
+    environment: { <<: *app-env, PORT: 4001 }
+    ports: ["127.0.0.1:4001:4001"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+      rustfs-init: { condition: service_completed_successfully }
+      image-migrate: { condition: service_completed_successfully }
+
+  image-worker:
+    build: { context: ., dockerfile: Dockerfile.service, args: { SERVICE: image-worker } }
+    environment:
+      <<: *app-env
+      WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-2}
+      WORKER_PREFETCH: ${WORKER_PREFETCH:-2}
+      MAX_RETRIES: ${MAX_RETRIES:-3}
+      RETRY_QUEUE: image.processing.retry
+      DLQ_QUEUE: image.processing.dlq
+      RETRY_DELAY_MS: ${RETRY_DELAY_MS:-30000}
+    depends_on:
+      postgres: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+      rustfs-init: { condition: service_completed_successfully }
+      image-migrate: { condition: service_completed_successfully }
+
+  stats-api:
+    build: { context: ., dockerfile: Dockerfile.service, args: { SERVICE: stats-api } }
+    environment: { <<: *app-env, PORT: 4003, IMAGE_API_BASE_URL: http://localhost:4001, AUTH_API_BASE_URL: http://localhost:4002 }
+    ports: ["127.0.0.1:4003:4003"]
+    restart: unless-stopped
+    depends_on:
+      postgres: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+
+volumes:
+  postgres-data:
+  rabbitmq-data:
+  rustfs-data:
