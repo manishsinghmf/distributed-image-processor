@@ -27,6 +27,8 @@ and store results. The Stats API exposes system statistics and metrics.
 
 The Stats API exposes persistent job statistics and Prometheus metrics. See
 [stats-api/README.md](stats-api/README.md) for configuration and run commands.
+The combined Swagger UI is available at `http://localhost:4003/docs/`, with its
+OpenAPI document at `http://localhost:4003/openapi.json`.
 
 ## Image Processing Options
 

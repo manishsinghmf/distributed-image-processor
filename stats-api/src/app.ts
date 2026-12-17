@@ -1,7 +1,15 @@
 import express, { type ErrorRequestHandler } from "express";
+import swaggerUi from "swagger-ui-express";
 import statsRoutes from "./routes/stats.routes.js";
+import openApiDocument from "./openapi.js";
 
 const app = express();
+
+app.get("/openapi.json", (_req, res) => {
+  res.json(openApiDocument);
+});
+
+app.use("/docs", swaggerUi.serve, swaggerUi.setup(openApiDocument));
 
 app.get("/health", (_req, res) => {
   res.status(200).json({ message: "Stats API is running" });
