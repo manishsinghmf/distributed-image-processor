@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import request from "supertest";
+import { createAccessToken } from "@dip/auth";
+import { env } from "../src/config/env.js";
 
 const mocks = vi.hoisted(() => ({
   getSystemStats: vi.fn(),
@@ -27,6 +29,7 @@ const stats = {
   rabbitmqQueueDepth: 4,
   rabbitmqConsumers: 2,
 };
+const userToken = createAccessToken({ userId: "user-1", privateKey: process.env.JWT_PRIVATE_KEY!, issuer: env.JWT_ISSUER, audience: env.JWT_AUDIENCE });
 
 describe("Stats API", () => {
   afterEach(() => vi.clearAllMocks());
@@ -41,7 +44,7 @@ describe("Stats API", () => {
   it("returns job totals, processing time, and RabbitMQ depth at /stats", async () => {
     mocks.getSystemStats.mockResolvedValue(stats);
 
-    const response = await request(app).get("/stats");
+    const response = await request(app).get("/stats").set("Authorization", `Bearer ${userToken}`);
 
     expect(response.status).toBe(200);
     expect(response.body).toEqual({ success: true, data: stats });
@@ -53,7 +56,7 @@ describe("Stats API", () => {
       "# TYPE jobs_submitted_total counter\njobs_submitted_total 12\n",
     );
 
-    const response = await request(app).get("/metrics");
+    const response = await request(app).get("/metrics").set("Authorization", `Bearer ${userToken}`);
 
     expect(response.status).toBe(200);
     expect(response.headers["content-type"]).toMatch(/text\/plain/);
@@ -68,7 +71,7 @@ describe("Stats API", () => {
     });
     mocks.getSystemStats.mockRejectedValue(error);
 
-    const response = await request(app).get("/stats");
+    const response = await request(app).get("/stats").set("Authorization", `Bearer ${userToken}`);
 
     expect(response.status).toBe(503);
     expect(response.body).toMatchObject({
@@ -83,7 +86,7 @@ describe("Stats API", () => {
     });
     mocks.getSystemStats.mockRejectedValue(error);
 
-    const response = await request(app).get("/metrics");
+    const response = await request(app).get("/metrics").set("Authorization", `Bearer ${userToken}`);
 
     expect(response.status).toBe(503);
     expect(mocks.formatPrometheusMetrics).not.toHaveBeenCalled();
@@ -93,12 +96,19 @@ describe("Stats API", () => {
     mocks.getSystemStats.mockRejectedValue(new Error("unexpected failure"));
     vi.spyOn(console, "error").mockImplementation(() => undefined);
 
-    const response = await request(app).get("/stats");
+    const response = await request(app).get("/stats").set("Authorization", `Bearer ${userToken}`);
 
     expect(response.status).toBe(500);
     expect(response.body).toEqual({
       success: false,
       message: "Internal server error",
     });
+  });
+
+  it("requires authentication for statistics and metrics without checking a role", async () => {
+    expect((await request(app).get("/stats")).status).toBe(401);
+    mocks.getSystemStats.mockResolvedValue(stats);
+    expect((await request(app).get("/metrics").set("Authorization", `Bearer ${userToken}`)).status).toBe(200);
+    expect(mocks.getSystemStats).toHaveBeenCalledOnce();
   });
 });

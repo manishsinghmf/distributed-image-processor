@@ -2,6 +2,8 @@ import express, { type ErrorRequestHandler } from "express";
 import swaggerUi from "swagger-ui-express";
 import statsRoutes from "./routes/stats.routes.js";
 import openApiDocument from "./openapi.js";
+import { createAuthMiddleware } from "@dip/auth";
+import { env } from "./config/env.js";
 
 const app = express();
 
@@ -15,7 +17,8 @@ app.get("/health", (_req, res) => {
   res.status(200).json({ message: "Stats API is running" });
 });
 
-app.use(statsRoutes);
+const requireAuth = createAuthMiddleware({ publicKey: env.JWT_PUBLIC_KEY, issuer: env.JWT_ISSUER, audience: env.JWT_AUDIENCE });
+app.use(requireAuth, statsRoutes);
 
 const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
   const statusCode =

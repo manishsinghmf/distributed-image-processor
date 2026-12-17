@@ -24,6 +24,7 @@
   },
   "homepage": "https://github.com/manishsinghmf/dip-image-api#readme",
   "dependencies": {
+    "@dip/auth": "file:../packages/auth",
     "@aws-sdk/client-s3": "^3.1186.0",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",

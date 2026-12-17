@@ -9,6 +9,10 @@ describe("Combined API documentation", () => {
     expect(response.status).toBe(200);
     expect(response.body.info.title).toBe("Distributed Image Processor API");
     expect(response.body.paths).toHaveProperty("/api/images");
+    expect(response.body.paths).toHaveProperty("/auth/login");
+    expect(response.body.components.securitySchemes.BearerAuth.scheme).toBe("bearer");
+    expect(response.body.paths["/api/images"].post.security).toEqual([{ BearerAuth: [] }]);
+    expect(response.body.paths["/auth/login"].post.security).toEqual([]);
     expect(response.body.paths).toHaveProperty("/jobs/{id}/result");
     expect(response.body.paths).toHaveProperty("/stats");
     expect(response.body.paths).toHaveProperty("/metrics");

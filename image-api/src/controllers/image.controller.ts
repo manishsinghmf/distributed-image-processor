@@ -61,9 +61,7 @@ export async function getImageJob(
         message: "Invalid image job ID",
       });
     }
-    const imageJob = await prisma.imageJob.findUnique({
-      where: { id },
-    });
+    const imageJob = await prisma.imageJob.findUnique({ where: { id } });
 
     if (!imageJob) {
       return res.status(404).json({
@@ -95,9 +93,7 @@ export async function getImageJobResult(
       });
     }
 
-    const imageJob = await prisma.imageJob.findUnique({
-      where: { id },
-    });
+    const imageJob = await prisma.imageJob.findUnique({ where: { id } });
 
     if (!imageJob) {
       return res.status(404).json({
