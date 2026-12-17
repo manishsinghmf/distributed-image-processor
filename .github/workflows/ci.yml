@@ -54,4 +54,7 @@ jobs:
         run: docker compose config --quiet
 
       - name: Build all Compose images
+        env:
+          JWT_PRIVATE_KEY: ci-placeholder-private-key
+          JWT_PUBLIC_KEY: ci-placeholder-public-key
         run: docker compose build
