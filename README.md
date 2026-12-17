@@ -45,6 +45,27 @@ The Stats API exposes persistent job statistics and Prometheus metrics. See
 The combined Swagger UI is available at `http://localhost:4003/docs/`, with its
 OpenAPI document at `http://localhost:4003/openapi.json`.
 
+## Docker and Kubernetes
+
+The root `compose.yaml` provides PostgreSQL, RabbitMQ, RustFS, and all four
+Node.js services. Copy `.env.example` to `.env`, set the RustFS credentials
+and JWT keys there, then run `docker compose up --build`. The `rustfs-init`
+one-shot service creates the configured bucket through RustFS's S3-compatible
+API using the project's `@aws-sdk/client-s3` dependency. RustFS remains the
+storage server. See [Docker and Kubernetes setup](infrastructure/kubernetes/README.md)
+for local cluster image builds, secrets, database migrations, and deployment.
+
+### Swagger UI: “Failed to fetch”
+
+Open the combined Swagger UI from your host browser at
+`http://localhost:4003/docs/`. Docker service names such as `auth-api` and
+`image-api` resolve only between containers; a browser on your host must use
+`http://localhost:4002` for Auth API and `http://localhost:4001` for Image API.
+The Compose configuration supplies those browser-facing Swagger URLs. If
+Swagger still reports a CORS error, make sure `CORS_ORIGINS` in `.env` includes
+`http://localhost:4003` (or use `*` for local development), then recreate the
+Auth API with `docker compose up -d --force-recreate auth-api stats-api`.
+
 ## Image Processing Options
 
 The Image API accepts processing options as JSON in the multipart `operations`

@@ -13,6 +13,11 @@ it does not exist.
 Set `AUTH_API_BASE_URL` to the Auth API origin for Swagger's auth operations,
 and configure the matching JWT public key, issuer, and audience. `/stats` and
 `/metrics` require a valid Bearer token; `/health` and the docs remain public.
+When using the combined Swagger UI from a host browser, set
+`AUTH_API_BASE_URL=http://localhost:4002` and `IMAGE_API_BASE_URL=http://localhost:4001`.
+Docker-only names such as `auth-api` resolve inside the Compose network, not in
+the user's browser. Auth API's `CORS_ORIGINS` must allow the docs origin, usually
+`http://localhost:4003`.
 
 ## Run
 
