@@ -10,6 +10,9 @@ same PostgreSQL database and RabbitMQ broker used by the Image API and worker.
 Set `IMAGE_API_BASE_URL` to the Image API origin if it is not available at
 `http://localhost:4001`. The Stats API creates the durable processing queue if
 it does not exist.
+Set `AUTH_API_BASE_URL` to the Auth API origin for Swagger's auth operations,
+and configure the matching JWT public key, issuer, and audience. `/stats` and
+`/metrics` require a valid Bearer token; `/health` and the docs remain public.
 
 ## Run
 

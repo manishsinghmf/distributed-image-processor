@@ -1,7 +1,9 @@
 import { env } from "./config/env.js";
 
 const imageApiServer = { url: env.IMAGE_API_BASE_URL };
+const authApiServer = { url: env.AUTH_API_BASE_URL };
 const statsApiServer = { url: "/" };
+const bearerSecurity = [{ BearerAuth: [] }];
 
 const errorResponse = (description: string) => ({ description });
 
@@ -13,7 +15,11 @@ const openApiDocument = {
     description: "Combined API reference for image processing and system statistics.",
   },
   servers: [statsApiServer],
+  components: {
+    securitySchemes: { BearerAuth: { type: "http", scheme: "bearer", bearerFormat: "JWT" } },
+  },
   tags: [
+    { name: "Authentication", description: "User accounts and tokens" },
     { name: "Images", description: "Image uploads and processing jobs" },
     { name: "Jobs", description: "Processed image results" },
     { name: "Statistics", description: "Job and queue statistics" },
@@ -21,13 +27,47 @@ const openApiDocument = {
     { name: "Health", description: "Service health checks" },
   ],
   paths: {
+    "/auth/register": {
+      post: {
+        tags: ["Authentication"], summary: "Register a user account", servers: [authApiServer], security: [],
+        requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["email", "password"], properties: { email: { type: "string", format: "email" }, password: { type: "string", minLength: 8 } } } } } },
+        responses: { "201": { description: "Account created" }, "400": errorResponse("Invalid credentials input."), "409": errorResponse("Email is already registered.") },
+      },
+    },
+    "/auth/login": {
+      post: {
+        tags: ["Authentication"], summary: "Log in and obtain access and refresh tokens", servers: [authApiServer], security: [],
+        requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["email", "password"], properties: { email: { type: "string", format: "email" }, password: { type: "string", minLength: 8 } } } } } },
+        responses: { "200": { description: "Tokens and user profile" }, "401": errorResponse("Invalid email or password."), "400": errorResponse("Invalid credentials input.") },
+      },
+    },
+    "/auth/refresh": {
+      post: {
+        tags: ["Authentication"], summary: "Rotate a refresh token", servers: [authApiServer], security: [],
+        requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["refreshToken"], properties: { refreshToken: { type: "string" } } } } } },
+        responses: { "200": { description: "Rotated access and refresh tokens" }, "401": errorResponse("Refresh token is invalid, expired, or already used.") },
+      },
+    },
+    "/auth/logout": {
+      post: {
+        tags: ["Authentication"], summary: "Revoke a refresh token", servers: [authApiServer], security: [],
+        requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["refreshToken"], properties: { refreshToken: { type: "string" } } } } } },
+        responses: { "204": { description: "Refresh token revoked" } },
+      },
+    },
+    "/auth/me": {
+      get: {
+        tags: ["Authentication"], summary: "Get the current account", servers: [authApiServer], security: bearerSecurity,
+        responses: { "200": { description: "Authenticated user profile" }, "401": errorResponse("Authentication required.") },
+      },
+    },
     "/health": {
       get: {
         tags: ["Health"],
         summary: "Check service health",
         description:
-          "Choose the Image API or Stats API server to check that service's health.",
-        servers: [imageApiServer, statsApiServer],
+          "Choose an API server to check that service's health.",
+        servers: [imageApiServer, statsApiServer, authApiServer],
         responses: {
           "200": {
             description: "The selected service is running",
@@ -48,6 +88,7 @@ const openApiDocument = {
         tags: ["Images"],
         summary: "Upload an image and queue it for processing",
         servers: [imageApiServer],
+        security: bearerSecurity,
         requestBody: {
           required: true,
           content: {
@@ -102,6 +143,7 @@ const openApiDocument = {
         tags: ["Images"],
         summary: "Get image processing job status",
         servers: [imageApiServer],
+        security: bearerSecurity,
         parameters: [
           {
             name: "id",
@@ -126,6 +168,7 @@ const openApiDocument = {
         tags: ["Jobs"],
         summary: "Download the processed image",
         servers: [imageApiServer],
+        security: bearerSecurity,
         parameters: [
           {
             name: "id",
@@ -150,6 +193,7 @@ const openApiDocument = {
       get: {
         tags: ["Statistics"],
         summary: "Get job and queue statistics",
+        security: bearerSecurity,
         responses: {
           "200": {
             description: "Current job and queue statistics",
@@ -187,6 +231,7 @@ const openApiDocument = {
       get: {
         tags: ["Metrics"],
         summary: "Scrape Prometheus metrics",
+        security: bearerSecurity,
         responses: {
           "200": {
             description: "Prometheus text exposition metrics",

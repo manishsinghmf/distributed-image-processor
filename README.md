@@ -5,21 +5,36 @@ RabbitMQ, PostgreSQL, RustFS, and Kubernetes.
 
 ## Microservices
 
+- Auth API
 - Image API
 - Image Processing Worker
 - Stats API
 
 ## Architecture
 
+The Auth API handles account registration and login, issuing short-lived
+signed access tokens and rotating refresh tokens. Image API and Stats API
+validate access tokens locally using the shared `packages/auth` module.
+
 The Image API accepts image-processing requests and publishes jobs to
 RabbitMQ. Independent worker services consume jobs, process images,
 and store results. The Stats API exposes system statistics and metrics.
 
+## Authentication
+
+See [auth-api/README.md](auth-api/README.md) for key setup, database migration,
+account creation, and API usage. Business endpoints require a Bearer access
+token; any authenticated user can use the image, statistics, and metrics APIs.
+Access tokens expire after one hour by default; configure the lifetime with
+`ACCESS_TOKEN_TTL_SECONDS` in the Auth API environment.
+
 ## Project Structure
 
+- auth-api/
 - image-api/
 - image-worker/
 - stats-api/
+- packages/auth/
 - infrastructure/
 - docs/
 
@@ -37,7 +52,17 @@ field. If the field is omitted, it resizes to 800 × 600 and converts the image
 to grayscale.
 
 ```bash
+curl -X POST http://localhost:4002/auth/register \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"demo@example.com","password":"sample-password-123"}'
+
+ACCESS_TOKEN=$(curl -sS -X POST http://localhost:4002/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"demo@example.com","password":"sample-password-123"}' \
+  | jq -r '.data.accessToken')
+
 curl -X POST http://localhost:4001/api/images \
+  -H "Authorization: Bearer ${ACCESS_TOKEN}" \
   -F 'image=@/path/to/image.png' \
   -F 'operations={"resize":{"width":640,"height":480},"grayscale":true,"blur":1.5,"edgeDetection":true,"brightness":1.1,"contrast":0.9}'
 ```
@@ -51,7 +76,9 @@ are rejected with HTTP 400.
 Retrieve a completed result with:
 
 ```bash
-curl http://localhost:4001/jobs/JOB_ID/result --output processed-image.png
+curl http://localhost:4001/jobs/JOB_ID/result \
+  -H "Authorization: Bearer ${ACCESS_TOKEN}" \
+  --output processed-image.png
 ```
 
 The result endpoint returns the processed image with its original image MIME
