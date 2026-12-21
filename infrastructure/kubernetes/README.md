@@ -71,8 +71,85 @@ curl http://localhost:4001/health
 ```
 
 The Image API Ingress uses `dip.local`; it needs an Ingress controller and a
-local hostname mapping. The HPA and Prometheus/Grafana setup are the next
-Kubernetes work after this deployment is verified.
+local hostname mapping.
+
+## Horizontal Pod Autoscaler
+
+`hpa.yaml` scales the image-worker Deployment using average CPU
+utilization. It keeps at least 2 workers, can grow to 6, and aims for 70% of
+the CPU request per worker. The worker requests `500m`, so the target is about
+`350m` CPU per pod on average. HPA changes the Deployment's replica count, so
+`apps.yaml` deliberately leaves `image-worker.spec.replicas` unset.
+
+CPU-based HPA needs the Metrics Server API. Check it before applying the HPA:
+
+```sh
+kubectl get apiservice v1beta1.metrics.k8s.io
+kubectl top nodes
+kubectl top pods -n dip
+```
+
+If those metrics commands work, apply and inspect the HPA:
+
+```sh
+kubectl apply -f infrastructure/kubernetes/hpa.yaml
+kubectl -n dip get hpa image-worker
+kubectl -n dip describe hpa image-worker
+```
+
+If the APIService is missing, install Metrics Server first. This pinned
+upstream release supports current Kubernetes versions; the helper applies
+`hpa.yaml` automatically after it detects the Metrics API, otherwise it
+reports that HPA was skipped.
+
+```sh
+kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/download/v0.9.2/components.yaml
+kubectl -n kube-system rollout status deployment/metrics-server --timeout=180s
+kubectl get apiservice v1beta1.metrics.k8s.io
+kubectl top nodes
+```
+
+If the Metrics Server Pod is running but its logs show kubelet certificate
+verification errors, kind may need the testing-only `--kubelet-insecure-tls`
+option. Inspect logs first:
+
+```sh
+kubectl -n kube-system logs deployment/metrics-server
+```
+
+Only when those logs show a kubelet TLS verification error, add the option and
+wait for the rollout:
+
+```sh
+kubectl -n kube-system patch deployment metrics-server --type=json \
+  -p='[{"op":"add","path":"/spec/template/spec/containers/0/args/-","value":"--kubelet-insecure-tls"}]'
+kubectl -n kube-system rollout status deployment/metrics-server --timeout=180s
+```
+
+This disables validation of kubelet serving certificates, so keep it limited
+to the local kind cluster. Metrics Server collects resource metrics for
+`kubectl top` and CPU/memory-based HPA; it is not the Prometheus/Grafana
+monitoring stack.
+
+Once `kubectl top` returns values, apply the HPA directly:
+
+```sh
+kubectl apply -f infrastructure/kubernetes/hpa.yaml
+```
+
+There is no need to rerun the full deployment helper just to apply the HPA;
+that helper also recreates the migration/init Jobs and restarts the APIs.
+CPU-based HPA reacts to CPU load. Scaling directly from RabbitMQ queue depth
+would require a custom/external metrics adapter and is outside this first HPA.
+
+To observe scaling, create CPU load on image-worker and watch:
+
+```sh
+kubectl -n dip get hpa image-worker --watch
+kubectl -n dip get deployment image-worker --watch
+```
+
+After stopping the load, HPA should reduce replicas toward the minimum of 2.
 
 ## Configuration and secret handling
 
