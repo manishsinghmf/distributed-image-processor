@@ -181,4 +181,10 @@ for deployment in auth-api image-api image-worker stats-api; do
   kubectl -n "$namespace" rollout status "deployment/$deployment" --timeout=180s
 done
 
+if kubectl get apiservice v1beta1.metrics.k8s.io >/dev/null 2>&1; then
+  kubectl apply -f "$repo_root/infrastructure/kubernetes/hpa.yaml"
+else
+  echo "Metrics Server API is unavailable; HPA not applied. See infrastructure/kubernetes/README.md."
+fi
+
 echo "Kubernetes resources are applied. Review status with: kubectl -n $namespace get deployments,pods,services,pvc,jobs"

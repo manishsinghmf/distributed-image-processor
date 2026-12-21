@@ -140,7 +140,6 @@ apiVersion: apps/v1
 kind: Deployment
 metadata: {name: image-worker, namespace: dip}
 spec:
-  replicas: 2
   selector: {matchLabels: {app: image-worker}}
   template:
     metadata: {labels: {app: image-worker}}
