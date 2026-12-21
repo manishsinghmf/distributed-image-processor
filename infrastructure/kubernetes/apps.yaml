@@ -11,10 +11,9 @@ spec:
           imagePullPolicy: IfNotPresent
           command: ["/bin/sh", "-c"]
           args: ["node", "/app/service/create-bucket.mjs"]
+          envFrom: [{configMapRef: {name: dip-config}}]
           env:
             - {name: RUSTFS_ENDPOINT, value: http://rustfs:9000}
-            - {name: RUSTFS_REGION, value: us-east-1}
-            - {name: RUSTFS_BUCKET, value: images}
             - name: RUSTFS_ACCESS_KEY
               valueFrom: {secretKeyRef: {name: dip-secrets, key: RUSTFS_ACCESS_KEY}}
             - name: RUSTFS_SECRET_KEY
@@ -34,9 +33,7 @@ spec:
           command: ["node", "dist/scripts/migrate.js"]
           env:
             - name: DATABASE_URL
-              value: postgresql://dip:$(POSTGRES_PASSWORD)@postgres:5432/dip
-            - name: POSTGRES_PASSWORD
-              valueFrom: {secretKeyRef: {name: dip-secrets, key: POSTGRES_PASSWORD}}
+              valueFrom: {secretKeyRef: {name: dip-secrets, key: DATABASE_URL}}
 ---
 apiVersion: batch/v1
 kind: Job
@@ -52,9 +49,7 @@ spec:
           command: ["npx", "prisma", "migrate", "deploy"]
           env:
             - name: DATABASE_URL
-              value: postgresql://dip:$(POSTGRES_PASSWORD)@postgres:5432/dip
-            - name: POSTGRES_PASSWORD
-              valueFrom: {secretKeyRef: {name: dip-secrets, key: POSTGRES_PASSWORD}}
+              valueFrom: {secretKeyRef: {name: dip-secrets, key: DATABASE_URL}}
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -74,9 +69,7 @@ spec:
           env:
             - {name: PORT, value: "4002"}
             - name: DATABASE_URL
-              value: postgresql://dip:$(POSTGRES_PASSWORD)@postgres:5432/dip
-            - name: POSTGRES_PASSWORD
-              valueFrom: {secretKeyRef: {name: dip-secrets, key: POSTGRES_PASSWORD}}
+              valueFrom: {secretKeyRef: {name: dip-secrets, key: DATABASE_URL}}
             - name: JWT_PRIVATE_KEY
               valueFrom: {secretKeyRef: {name: dip-secrets, key: JWT_PRIVATE_KEY}}
             - name: JWT_PUBLIC_KEY
@@ -114,15 +107,13 @@ spec:
           env:
             - {name: PORT, value: "4001"}
             - name: DATABASE_URL
-              value: postgresql://dip:$(POSTGRES_PASSWORD)@postgres:5432/dip
-            - name: POSTGRES_PASSWORD
-              valueFrom: {secretKeyRef: {name: dip-secrets, key: POSTGRES_PASSWORD}}
-            - name: RABBITMQ_URL
-              value: amqp://$(RABBITMQ_USER):$(RABBITMQ_PASSWORD)@rabbitmq:5672
+              valueFrom: {secretKeyRef: {name: dip-secrets, key: DATABASE_URL}}
             - name: RABBITMQ_USER
               valueFrom: {secretKeyRef: {name: dip-secrets, key: RABBITMQ_USER}}
             - name: RABBITMQ_PASSWORD
               valueFrom: {secretKeyRef: {name: dip-secrets, key: RABBITMQ_PASSWORD}}
+            - name: RABBITMQ_URL
+              valueFrom: {secretKeyRef: {name: dip-secrets, key: RABBITMQ_URL}}
             - {name: RUSTFS_ENDPOINT, value: http://rustfs:9000}
             - name: RUSTFS_ACCESS_KEY
               valueFrom: {secretKeyRef: {name: dip-secrets, key: RUSTFS_ACCESS_KEY}}
@@ -161,22 +152,18 @@ spec:
           envFrom: [{configMapRef: {name: dip-config}}]
           env:
             - name: DATABASE_URL
-              value: postgresql://dip:$(POSTGRES_PASSWORD)@postgres:5432/dip
-            - name: POSTGRES_PASSWORD
-              valueFrom: {secretKeyRef: {name: dip-secrets, key: POSTGRES_PASSWORD}}
-            - name: RABBITMQ_URL
-              value: amqp://$(RABBITMQ_USER):$(RABBITMQ_PASSWORD)@rabbitmq:5672
+              valueFrom: {secretKeyRef: {name: dip-secrets, key: DATABASE_URL}}
             - name: RABBITMQ_USER
               valueFrom: {secretKeyRef: {name: dip-secrets, key: RABBITMQ_USER}}
             - name: RABBITMQ_PASSWORD
               valueFrom: {secretKeyRef: {name: dip-secrets, key: RABBITMQ_PASSWORD}}
+            - name: RABBITMQ_URL
+              valueFrom: {secretKeyRef: {name: dip-secrets, key: RABBITMQ_URL}}
             - {name: RUSTFS_ENDPOINT, value: http://rustfs:9000}
             - name: RUSTFS_ACCESS_KEY
               valueFrom: {secretKeyRef: {name: dip-secrets, key: RUSTFS_ACCESS_KEY}}
             - name: RUSTFS_SECRET_KEY
               valueFrom: {secretKeyRef: {name: dip-secrets, key: RUSTFS_SECRET_KEY}}
-            - {name: WORKER_CONCURRENCY, value: "2"}
-            - {name: WORKER_PREFETCH, value: "2"}
           resources:
             requests: {cpu: 500m, memory: 512Mi}
             limits: {cpu: 1500m, memory: 2Gi}
@@ -201,15 +188,13 @@ spec:
           env:
             - {name: PORT, value: "4003"}
             - name: DATABASE_URL
-              value: postgresql://dip:$(POSTGRES_PASSWORD)@postgres:5432/dip
-            - name: POSTGRES_PASSWORD
-              valueFrom: {secretKeyRef: {name: dip-secrets, key: POSTGRES_PASSWORD}}
-            - name: RABBITMQ_URL
-              value: amqp://$(RABBITMQ_USER):$(RABBITMQ_PASSWORD)@rabbitmq:5672
+              valueFrom: {secretKeyRef: {name: dip-secrets, key: DATABASE_URL}}
             - name: RABBITMQ_USER
               valueFrom: {secretKeyRef: {name: dip-secrets, key: RABBITMQ_USER}}
             - name: RABBITMQ_PASSWORD
               valueFrom: {secretKeyRef: {name: dip-secrets, key: RABBITMQ_PASSWORD}}
+            - name: RABBITMQ_URL
+              valueFrom: {secretKeyRef: {name: dip-secrets, key: RABBITMQ_URL}}
             - name: JWT_PUBLIC_KEY
               valueFrom: {secretKeyRef: {name: dip-secrets, key: JWT_PUBLIC_KEY}}
             - {name: IMAGE_API_BASE_URL, value: http://image-api:4001}
