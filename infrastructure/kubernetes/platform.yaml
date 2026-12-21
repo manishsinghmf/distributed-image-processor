@@ -1,18 +1,4 @@
 apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: dip-config
-  namespace: dip
-data:
-  POSTGRES_DB: dip
-  POSTGRES_USER: dip
-  IMAGE_PROCESSING_QUEUE: image.processing
-  RUSTFS_REGION: us-east-1
-  RUSTFS_BUCKET: images
-  JWT_ISSUER: distributed-image-processor-auth
-  JWT_AUDIENCE: distributed-image-processor-api
----
-apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   name: postgres-data
@@ -99,8 +85,10 @@ spec:
             limits: {cpu: "1", memory: 1Gi}
           readinessProbe:
             exec: {command: ["rabbitmq-diagnostics", "-q", "ping"]}
-            initialDelaySeconds: 10
+            initialDelaySeconds: 20
             periodSeconds: 10
+            timeoutSeconds: 10
+            failureThreshold: 6
           volumeMounts: [{name: data, mountPath: /var/lib/rabbitmq}]
       volumes:
         - name: data
