@@ -2,8 +2,9 @@
 
 These manifests target a local kind or Minikube cluster. The root `.env` is
 the source for local application settings; Kubernetes does not read `.env`
-directly. `deploy-local.sh` creates the ConfigMap and Secret from it, then
-applies the platform dependencies, one-shot setup/migration Jobs, and APIs.
+directly. `deploy-local.sh` creates the ConfigMap and Secret from it, then applies the
+platform dependencies, initializes RustFS, runs the image and Auth database
+migrations in order, and deploys the APIs.
 
 ## Build and load images
 
@@ -39,6 +40,9 @@ The helper creates `dip-config` for non-secret settings and `dip-secrets` for
 passwords, credentials, connection URLs, and JWT keys. Its temporary secret
 input file is mode 0600 and removed on exit. It never prints secret values.
 Do not apply `secrets.example.yaml`; it is documentation-only.
+The helper runs `image-migrate` before `auth-migrate`: Prisma requires an empty
+schema for its initial migration, and Auth tables must not be created before
+Prisma initializes the shared database.
 
 The helper checks the identity of an existing PostgreSQL PVC before changing
 Kubernetes resources. PostgreSQL only uses `POSTGRES_DB` and `POSTGRES_USER`

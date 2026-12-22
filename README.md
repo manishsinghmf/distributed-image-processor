@@ -38,6 +38,36 @@ Access tokens expire after one hour by default; configure the lifetime with
 - infrastructure/
 - docs/
 
+## Monorepo Development
+
+The repository uses npm workspaces for the four services and the shared
+`@dip/auth` package. Use Node.js 22 (`nvm use` when using nvm) and run commands
+from the repository root.
+
+```bash
+npm ci                 # install dependencies for all workspaces
+npm run build          # build every service
+npm test               # run every service test suite
+npm run check          # build and test everything
+npm run dev            # build and start the full Docker Compose stack
+npm run stack:down     # stop the stack; preserve named volumes
+```
+
+`npm run dev` is the containerized full-stack workflow; it runs the Compose
+services in production mode and remains attached to their logs. Use Ctrl+C to
+stop it. For watch-mode development of an individual service, run its existing
+`npm run dev` command from that service directory; start the required
+dependencies with `docker compose up -d postgres rabbitmq rustfs rustfs-init`
+first. Each workspace can also be targeted from the root, for example
+`npm run build --workspace=image-worker` or
+`npm test --workspace=image-api`.
+
+On first setup, create `.env` from `.env.example`, configure the local
+credentials, and provide matching JWT private/public PEM values for the Auth,
+Image, and Stats APIs. The Auth API README documents key generation and
+configuration. Compose runs database migrations and RustFS bucket setup as
+part of its startup dependencies.
+
 ## Stats API
 
 The Stats API exposes persistent job statistics and Prometheus metrics. See

@@ -1,0 +1,27 @@
+{
+  "name": "distributed-image-processor",
+  "version": "1.0.0",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "workspaces": [
+    "auth-api",
+    "image-api",
+    "image-worker",
+    "stats-api",
+    "packages/auth"
+  ],
+  "scripts": {
+    "dev": "docker compose up --build",
+    "start": "docker compose up",
+    "stack:up": "docker compose up --build",
+    "stack:down": "docker compose down",
+    "stack:logs": "docker compose logs --follow",
+    "build": "npm run build --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "test:watch": "npm run test:watch --workspaces --if-present --parallel",
+    "test:coverage": "npm run test:coverage --workspaces --if-present",
+    "check": "npm run build && npm test"
+  }
+}
