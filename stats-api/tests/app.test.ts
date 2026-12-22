@@ -56,7 +56,7 @@ describe("Stats API", () => {
       "# TYPE jobs_submitted_total counter\njobs_submitted_total 12\n",
     );
 
-    const response = await request(app).get("/metrics").set("Authorization", `Bearer ${userToken}`);
+    const response = await request(app).get("/metrics");
 
     expect(response.status).toBe(200);
     expect(response.headers["content-type"]).toMatch(/text\/plain/);
@@ -86,7 +86,7 @@ describe("Stats API", () => {
     });
     mocks.getSystemStats.mockRejectedValue(error);
 
-    const response = await request(app).get("/metrics").set("Authorization", `Bearer ${userToken}`);
+    const response = await request(app).get("/metrics");
 
     expect(response.status).toBe(503);
     expect(mocks.formatPrometheusMetrics).not.toHaveBeenCalled();
@@ -105,10 +105,10 @@ describe("Stats API", () => {
     });
   });
 
-  it("requires authentication for statistics and metrics without checking a role", async () => {
+  it("requires authentication for statistics but allows internal metrics scraping", async () => {
     expect((await request(app).get("/stats")).status).toBe(401);
     mocks.getSystemStats.mockResolvedValue(stats);
-    expect((await request(app).get("/metrics").set("Authorization", `Bearer ${userToken}`)).status).toBe(200);
+    expect((await request(app).get("/metrics")).status).toBe(200);
     expect(mocks.getSystemStats).toHaveBeenCalledOnce();
   });
 });

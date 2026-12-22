@@ -231,7 +231,7 @@ const openApiDocument = {
       get: {
         tags: ["Metrics"],
         summary: "Scrape Prometheus metrics",
-        security: bearerSecurity,
+        security: [],
         responses: {
           "200": {
             description: "Prometheus text exposition metrics",

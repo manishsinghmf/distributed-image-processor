@@ -11,8 +11,10 @@ Set `IMAGE_API_BASE_URL` to the Image API origin if it is not available at
 `http://localhost:4001`. The Stats API creates the durable processing queue if
 it does not exist.
 Set `AUTH_API_BASE_URL` to the Auth API origin for Swagger's auth operations,
-and configure the matching JWT public key, issuer, and audience. `/stats` and
-`/metrics` require a valid Bearer token; `/health` and the docs remain public.
+and configure the matching JWT public key, issuer, and audience. `/stats`
+requires a valid Bearer token. `/metrics` is an internal scrape endpoint; in
+Kubernetes it is reachable through the ClusterIP-only `stats-api` Service.
+`/health` and the docs remain public.
 When using the combined Swagger UI from a host browser, set
 `AUTH_API_BASE_URL=http://localhost:4002` and `IMAGE_API_BASE_URL=http://localhost:4001`.
 Docker-only names such as `auth-api` resolve inside the Compose network, not in

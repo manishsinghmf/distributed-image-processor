@@ -1,5 +1,6 @@
 import express, { type ErrorRequestHandler } from "express";
 import swaggerUi from "swagger-ui-express";
+import { getMetrics } from "./controllers/stats.controller.js";
 import statsRoutes from "./routes/stats.routes.js";
 import openApiDocument from "./openapi.js";
 import { createAuthMiddleware } from "@dip/auth";
@@ -16,6 +17,9 @@ app.use("/docs", swaggerUi.serve, swaggerUi.setup(openApiDocument));
 app.get("/health", (_req, res) => {
   res.status(200).json({ message: "Stats API is running" });
 });
+
+// Prometheus scrapes through the ClusterIP-only stats-api Service.
+app.get("/metrics", getMetrics);
 
 const requireAuth = createAuthMiddleware({ publicKey: env.JWT_PUBLIC_KEY, issuer: env.JWT_ISSUER, audience: env.JWT_AUDIENCE });
 app.use(requireAuth, statsRoutes);
