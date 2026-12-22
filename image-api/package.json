@@ -19,6 +19,10 @@
   "keywords": [],
   "author": "",
   "license": "ISC",
+  "overrides": {
+    "effect": "3.22.1",
+    "mysql2": "3.27.0"
+  },
   "bugs": {
     "url": "https://github.com/manishsinghmf/dip-image-api/issues"
   },
