@@ -37,8 +37,7 @@ const channel = {
 };
 
 let deliveryHandler:
-  | ((message: ConsumeMessage | null) => Promise<void>)
-  | undefined;
+  ((message: ConsumeMessage | null) => Promise<void>) | undefined;
 
 const job = {
   jobId: "job-123",
@@ -121,7 +120,9 @@ describe("RabbitMQ image consumer", () => {
       key: "processed/job-123",
       contentType: "image/png",
     });
-    const output = await sharp(uploaded.body).raw().toBuffer({ resolveWithObject: true });
+    const output = await sharp(uploaded.body)
+      .raw()
+      .toBuffer({ resolveWithObject: true });
     expect(output.info.width).toBe(1);
     expect(output.info.height).toBe(1);
     expect(output.data[0]).toBe(output.data[1]);
@@ -250,7 +251,9 @@ describe("RabbitMQ image consumer", () => {
     });
     const handle = await startAndGetHandler();
 
-    await expect(handle(makeMessage())).rejects.toThrow("RabbitMQ publish failed");
+    await expect(handle(makeMessage())).rejects.toThrow(
+      "RabbitMQ publish failed",
+    );
     expect(channel.ack).not.toHaveBeenCalled();
   });
 

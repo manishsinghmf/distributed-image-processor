@@ -120,16 +120,20 @@ async function handleMessage(
       console.error(`Could not update failed job ${job.jobId}:`, statusError);
     }
 
-    await channel.sendToQueue(env[exhaustedRetries ? "DLQ_QUEUE" : "RETRY_QUEUE"], message.content, {
-      persistent: true,
-      contentType: message.properties.contentType ?? "application/json",
-      messageId: message.properties.messageId ?? job.jobId,
-      headers: {
-        ...message.properties.headers,
-        "x-retry-count": exhaustedRetries ? retryCount : retryCount + 1,
-        "x-last-error": errorText(error),
+    await channel.sendToQueue(
+      env[exhaustedRetries ? "DLQ_QUEUE" : "RETRY_QUEUE"],
+      message.content,
+      {
+        persistent: true,
+        contentType: message.properties.contentType ?? "application/json",
+        messageId: message.properties.messageId ?? job.jobId,
+        headers: {
+          ...message.properties.headers,
+          "x-retry-count": exhaustedRetries ? retryCount : retryCount + 1,
+          "x-last-error": errorText(error),
+        },
       },
-    });
+    );
 
     channel.ack(message);
   }
@@ -165,9 +169,5 @@ export async function startImageConsumer(): Promise<void> {
   };
 
   await channel.prefetch(env.WORKER_PREFETCH);
-  await channel.consume(
-    env.IMAGE_PROCESSING_QUEUE,
-    dispatch,
-    { noAck: false },
-  );
+  await channel.consume(env.IMAGE_PROCESSING_QUEUE, dispatch, { noAck: false });
 }

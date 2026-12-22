@@ -4,7 +4,9 @@ import { processImage } from "../src/services/image.processor.js";
 
 async function makeFlatImage(value: number, width = 16, height = 16) {
   const pixels = Buffer.alloc(width * height * 3, value);
-  return sharp(pixels, { raw: { width, height, channels: 3 } }).png().toBuffer();
+  return sharp(pixels, { raw: { width, height, channels: 3 } })
+    .png()
+    .toBuffer();
 }
 
 async function makeCheckerboard() {
@@ -18,7 +20,9 @@ async function makeCheckerboard() {
       pixels.fill(value, index, index + 3);
     }
   }
-  return sharp(pixels, { raw: { width, height, channels: 3 } }).png().toBuffer();
+  return sharp(pixels, { raw: { width, height, channels: 3 } })
+    .png()
+    .toBuffer();
 }
 
 describe("processImage Sharp operations", () => {
@@ -43,7 +47,9 @@ describe("processImage Sharp operations", () => {
     }
     const source = await sharp(pixels, {
       raw: { width, height, channels: 3 },
-    }).png().toBuffer();
+    })
+      .png()
+      .toBuffer();
     const output = await processImage(source, { edgeDetection: true });
     const raw = await sharp(output).raw().toBuffer();
     const uniqueValues = new Set(raw);
@@ -57,7 +63,9 @@ describe("processImage Sharp operations", () => {
     const before = await sharp(source).stats();
     const after = await sharp(output).stats();
 
-    expect(after.channels[0].mean).toBeGreaterThan(before.channels[0].mean + 30);
+    expect(after.channels[0].mean).toBeGreaterThan(
+      before.channels[0].mean + 30,
+    );
   });
 
   it("reduces tonal contrast when the contrast multiplier is below one", async () => {
@@ -65,15 +73,19 @@ describe("processImage Sharp operations", () => {
     const height = 16;
     const pixels = Buffer.alloc(width * height * 3);
     for (let i = 0; i < width * height; i += 1) {
-      pixels.fill(i < width * height / 2 ? 40 : 216, i * 3, i * 3 + 3);
+      pixels.fill(i < (width * height) / 2 ? 40 : 216, i * 3, i * 3 + 3);
     }
     const source = await sharp(pixels, {
       raw: { width, height, channels: 3 },
-    }).png().toBuffer();
+    })
+      .png()
+      .toBuffer();
     const output = await processImage(source, { contrast: 0.5 });
     const before = await sharp(source).stats();
     const after = await sharp(output).stats();
 
-    expect(after.channels[0].stdev).toBeLessThan(before.channels[0].stdev * 0.6);
+    expect(after.channels[0].stdev).toBeLessThan(
+      before.channels[0].stdev * 0.6,
+    );
   });
 });

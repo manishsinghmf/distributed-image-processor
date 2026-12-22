@@ -1,4 +1,3 @@
-
 import type { Request, Response, NextFunction } from "express";
 
 import { uploadImage as uploadImageService } from "../services/image.service.js";
@@ -51,7 +50,7 @@ export async function uploadImage(
 export async function getImageJob(
   req: Request,
   res: Response,
-  next: NextFunction
+  next: NextFunction,
 ) {
   try {
     const { id } = req.params;
@@ -114,10 +113,7 @@ export async function getImageJobResult(
 
     const processedImage = await downloadObject(imageJob.processedRustfsKey);
 
-    return res
-      .status(200)
-      .type(imageJob.mimeType)
-      .send(processedImage);
+    return res.status(200).type(imageJob.mimeType).send(processedImage);
   } catch (error) {
     next(error);
   }

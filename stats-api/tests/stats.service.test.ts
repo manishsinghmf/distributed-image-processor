@@ -18,18 +18,23 @@ describe("getSystemStats", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.query.mockResolvedValue({
-      rows: [{
-        total_jobs: 12,
-        completed_jobs: 7,
-        failed_jobs: 1,
-        pending_jobs: 3,
-        processing_jobs: 1,
-        average_processing_time_seconds: "2.5",
-        processing_duration_count: 7,
-        processing_duration_sum_seconds: "17.5",
-      }],
+      rows: [
+        {
+          total_jobs: 12,
+          completed_jobs: 7,
+          failed_jobs: 1,
+          pending_jobs: 3,
+          processing_jobs: 1,
+          average_processing_time_seconds: "2.5",
+          processing_duration_count: 7,
+          processing_duration_sum_seconds: "17.5",
+        },
+      ],
     });
-    channel.assertQueue.mockResolvedValue({ messageCount: 4, consumerCount: 2 });
+    channel.assertQueue.mockResolvedValue({
+      messageCount: 4,
+      consumerCount: 2,
+    });
     mocks.getRabbitChannel.mockResolvedValue(channel);
   });
 
@@ -56,18 +61,23 @@ describe("getSystemStats", () => {
 
   it("returns zero counts and duration for an empty jobs table", async () => {
     mocks.query.mockResolvedValue({
-      rows: [{
-        total_jobs: 0,
-        completed_jobs: 0,
-        failed_jobs: 0,
-        pending_jobs: 0,
-        processing_jobs: 0,
-        average_processing_time_seconds: null,
-        processing_duration_count: 0,
-        processing_duration_sum_seconds: null,
-      }],
+      rows: [
+        {
+          total_jobs: 0,
+          completed_jobs: 0,
+          failed_jobs: 0,
+          pending_jobs: 0,
+          processing_jobs: 0,
+          average_processing_time_seconds: null,
+          processing_duration_count: 0,
+          processing_duration_sum_seconds: null,
+        },
+      ],
     });
-    channel.assertQueue.mockResolvedValue({ messageCount: 0, consumerCount: 0 });
+    channel.assertQueue.mockResolvedValue({
+      messageCount: 0,
+      consumerCount: 0,
+    });
 
     await expect(getSystemStats()).resolves.toMatchObject({
       totalJobs: 0,

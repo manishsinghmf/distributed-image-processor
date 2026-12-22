@@ -46,9 +46,12 @@ from the repository root.
 
 ```bash
 npm ci                 # install dependencies for all workspaces
+npm run lint           # lint all JavaScript and TypeScript
+npm run format         # format supported files with Prettier
+npm run format:check   # verify formatting without changing files
 npm run build          # build every service
 npm test               # run every service test suite
-npm run check          # build and test everything
+npm run check          # format check, lint, build, and test everything
 npm run dev            # build and start the full Docker Compose stack
 npm run stack:down     # stop the stack; preserve named volumes
 ```

@@ -8,11 +8,10 @@ export async function processImage(
   let image = sharp(source);
 
   if (operations.resize) {
-    image = image.resize(
-      operations.resize.width,
-      operations.resize.height,
-      { fit: "inside", withoutEnlargement: true },
-    );
+    image = image.resize(operations.resize.width, operations.resize.height, {
+      fit: "inside",
+      withoutEnlargement: true,
+    });
   }
 
   if (operations.grayscale) {
@@ -33,7 +32,10 @@ export async function processImage(
     });
   }
 
-  if (operations.brightness !== undefined || operations.contrast !== undefined) {
+  if (
+    operations.brightness !== undefined ||
+    operations.contrast !== undefined
+  ) {
     const brightness = operations.brightness ?? 1;
     const contrast = operations.contrast ?? 1;
     const slope = contrast * brightness;

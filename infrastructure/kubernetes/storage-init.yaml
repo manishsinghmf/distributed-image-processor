@@ -1,6 +1,6 @@
 apiVersion: batch/v1
 kind: Job
-metadata: {name: rustfs-init, namespace: dip}
+metadata: { name: rustfs-init, namespace: dip }
 spec:
   template:
     spec:
@@ -11,10 +11,12 @@ spec:
           imagePullPolicy: IfNotPresent
           command: ["/bin/sh", "-c"]
           args: ["node", "/app/service/create-bucket.mjs"]
-          envFrom: [{configMapRef: {name: dip-config}}]
+          envFrom: [{ configMapRef: { name: dip-config } }]
           env:
-            - {name: RUSTFS_ENDPOINT, value: http://rustfs:9000}
+            - { name: RUSTFS_ENDPOINT, value: http://rustfs:9000 }
             - name: RUSTFS_ACCESS_KEY
-              valueFrom: {secretKeyRef: {name: dip-secrets, key: RUSTFS_ACCESS_KEY}}
+              valueFrom:
+                { secretKeyRef: { name: dip-secrets, key: RUSTFS_ACCESS_KEY } }
             - name: RUSTFS_SECRET_KEY
-              valueFrom: {secretKeyRef: {name: dip-secrets, key: RUSTFS_SECRET_KEY}}
+              valueFrom:
+                { secretKeyRef: { name: dip-secrets, key: RUSTFS_SECRET_KEY } }

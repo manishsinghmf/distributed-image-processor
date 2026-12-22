@@ -17,8 +17,12 @@ vi.mock("../src/storage/rustfs.js", () => ({
   uploadObject: mocks.uploadObject,
   deleteObject: mocks.deleteObject,
 }));
-vi.mock("../src/utils/file.utils.js", () => ({ removeTempFile: mocks.removeTempFile }));
-vi.mock("../src/queues/image.queue.js", () => ({ publishImageJob: mocks.publishImageJob }));
+vi.mock("../src/utils/file.utils.js", () => ({
+  removeTempFile: mocks.removeTempFile,
+}));
+vi.mock("../src/queues/image.queue.js", () => ({
+  publishImageJob: mocks.publishImageJob,
+}));
 
 import { uploadImage } from "../src/services/image.service.js";
 

@@ -1,8 +1,4 @@
-
-import amqp, {
-  type Channel,
-  type ChannelModel,
-} from "amqplib";
+import amqp, { type Channel, type ChannelModel } from "amqplib";
 
 import { env } from "../config/env.js";
 

@@ -1,4 +1,3 @@
-
 import amqp from "amqplib";
 
 const url = process.env.RABBITMQ_URL;
@@ -23,15 +22,11 @@ const message = {
   },
 };
 
-channel.sendToQueue(
-  queue,
-  Buffer.from(JSON.stringify(message)),
-  {
-    persistent: true,
-    contentType: "application/json",
-    messageId: message.jobId,
-  },
-);
+channel.sendToQueue(queue, Buffer.from(JSON.stringify(message)), {
+  persistent: true,
+  contentType: "application/json",
+  messageId: message.jobId,
+});
 
 await channel.waitForConfirms();
 
