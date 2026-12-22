@@ -21,7 +21,11 @@ app.get("/health", (_req, res) => {
 // Prometheus scrapes through the ClusterIP-only stats-api Service.
 app.get("/metrics", getMetrics);
 
-const requireAuth = createAuthMiddleware({ publicKey: env.JWT_PUBLIC_KEY, issuer: env.JWT_ISSUER, audience: env.JWT_AUDIENCE });
+const requireAuth = createAuthMiddleware({
+  publicKey: env.JWT_PUBLIC_KEY,
+  issuer: env.JWT_ISSUER,
+  audience: env.JWT_AUDIENCE,
+});
 app.use(requireAuth, statsRoutes);
 
 const errorHandler: ErrorRequestHandler = (error, _req, res, _next) => {

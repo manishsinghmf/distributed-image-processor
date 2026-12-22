@@ -105,26 +105,26 @@ metadata:
 spec:
   replicas: 1
   selector:
-    matchLabels: {app: kube-state-metrics}
+    matchLabels: { app: kube-state-metrics }
   template:
     metadata:
-      labels: {app: kube-state-metrics}
+      labels: { app: kube-state-metrics }
     spec:
       serviceAccountName: kube-state-metrics
       containers:
         - name: kube-state-metrics
           image: registry.k8s.io/kube-state-metrics/kube-state-metrics:v2.15.0
           args: ["--resources=pods,deployments", "--namespaces=dip"]
-          ports: [{name: http, containerPort: 8080}]
+          ports: [{ name: http, containerPort: 8080 }]
           resources:
-            requests: {cpu: 50m, memory: 64Mi}
-            limits: {cpu: 250m, memory: 256Mi}
+            requests: { cpu: 50m, memory: 64Mi }
+            limits: { cpu: 250m, memory: 256Mi }
           readinessProbe:
-            httpGet: {path: /readyz, port: 8081}
+            httpGet: { path: /readyz, port: 8081 }
             initialDelaySeconds: 5
             periodSeconds: 10
           livenessProbe:
-            httpGet: {path: /livez, port: 8080}
+            httpGet: { path: /livez, port: 8080 }
             initialDelaySeconds: 15
             periodSeconds: 20
 ---
@@ -134,8 +134,8 @@ metadata:
   name: kube-state-metrics
   namespace: dip
 spec:
-  selector: {app: kube-state-metrics}
-  ports: [{name: http, port: 8080, targetPort: 8080}]
+  selector: { app: kube-state-metrics }
+  ports: [{ name: http, port: 8080, targetPort: 8080 }]
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
@@ -145,7 +145,7 @@ metadata:
 spec:
   accessModes: [ReadWriteOnce]
   resources:
-    requests: {storage: 5Gi}
+    requests: { storage: 5Gi }
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -157,10 +157,10 @@ spec:
   strategy:
     type: Recreate
   selector:
-    matchLabels: {app: prometheus}
+    matchLabels: { app: prometheus }
   template:
     metadata:
-      labels: {app: prometheus}
+      labels: { app: prometheus }
     spec:
       serviceAccountName: prometheus
       securityContext:
@@ -175,26 +175,26 @@ spec:
             - --config.file=/etc/prometheus/prometheus.yml
             - --storage.tsdb.path=/prometheus
             - --storage.tsdb.retention.time=7d
-          ports: [{containerPort: 9090}]
+          ports: [{ containerPort: 9090 }]
           resources:
-            requests: {cpu: 100m, memory: 256Mi}
-            limits: {cpu: 500m, memory: 1Gi}
+            requests: { cpu: 100m, memory: 256Mi }
+            limits: { cpu: 500m, memory: 1Gi }
           readinessProbe:
-            httpGet: {path: /-/ready, port: 9090}
+            httpGet: { path: /-/ready, port: 9090 }
             initialDelaySeconds: 5
             periodSeconds: 10
           livenessProbe:
-            httpGet: {path: /-/healthy, port: 9090}
+            httpGet: { path: /-/healthy, port: 9090 }
             initialDelaySeconds: 15
             periodSeconds: 20
           volumeMounts:
-            - {name: config, mountPath: /etc/prometheus, readOnly: true}
-            - {name: data, mountPath: /prometheus}
+            - { name: config, mountPath: /etc/prometheus, readOnly: true }
+            - { name: data, mountPath: /prometheus }
       volumes:
         - name: config
-          configMap: {name: prometheus-config}
+          configMap: { name: prometheus-config }
         - name: data
-          persistentVolumeClaim: {claimName: prometheus-data}
+          persistentVolumeClaim: { claimName: prometheus-data }
 ---
 apiVersion: v1
 kind: Service
@@ -202,8 +202,8 @@ metadata:
   name: prometheus
   namespace: dip
 spec:
-  selector: {app: prometheus}
-  ports: [{name: http, port: 9090, targetPort: 9090}]
+  selector: { app: prometheus }
+  ports: [{ name: http, port: 9090, targetPort: 9090 }]
 ---
 apiVersion: v1
 kind: ConfigMap
@@ -241,7 +241,7 @@ metadata:
 spec:
   accessModes: [ReadWriteOnce]
   resources:
-    requests: {storage: 1Gi}
+    requests: { storage: 1Gi }
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -251,10 +251,10 @@ metadata:
 spec:
   replicas: 1
   selector:
-    matchLabels: {app: grafana}
+    matchLabels: { app: grafana }
   template:
     metadata:
-      labels: {app: grafana}
+      labels: { app: grafana }
     spec:
       securityContext:
         runAsNonRoot: true
@@ -264,37 +264,45 @@ spec:
         - name: grafana
           image: grafana/grafana:13.4.0
           imagePullPolicy: IfNotPresent
-          ports: [{containerPort: 3000}]
+          ports: [{ containerPort: 3000 }]
           env:
-            - {name: GF_AUTH_ANONYMOUS_ENABLED, value: "true"}
-            - {name: GF_AUTH_ANONYMOUS_ORG_ROLE, value: Viewer}
-            - {name: GF_USERS_DEFAULT_THEME, value: light}
+            - { name: GF_AUTH_ANONYMOUS_ENABLED, value: "true" }
+            - { name: GF_AUTH_ANONYMOUS_ORG_ROLE, value: Viewer }
+            - { name: GF_USERS_DEFAULT_THEME, value: light }
           resources:
-            requests: {cpu: 100m, memory: 256Mi}
-            limits: {cpu: 500m, memory: 768Mi}
+            requests: { cpu: 100m, memory: 256Mi }
+            limits: { cpu: 500m, memory: 768Mi }
           readinessProbe:
-            httpGet: {path: /api/health, port: 3000}
+            httpGet: { path: /api/health, port: 3000 }
             initialDelaySeconds: 10
             periodSeconds: 10
           livenessProbe:
-            httpGet: {path: /api/health, port: 3000}
+            httpGet: { path: /api/health, port: 3000 }
             initialDelaySeconds: 30
             periodSeconds: 20
           volumeMounts:
-            - {name: data, mountPath: /var/lib/grafana}
-            - {name: provisioning, mountPath: /etc/grafana/provisioning, readOnly: true}
-            - {name: dashboard, mountPath: /opt/dip-dashboards, readOnly: true}
+            - { name: data, mountPath: /var/lib/grafana }
+            - {
+                name: provisioning,
+                mountPath: /etc/grafana/provisioning,
+                readOnly: true,
+              }
+            - {
+                name: dashboard,
+                mountPath: /opt/dip-dashboards,
+                readOnly: true,
+              }
       volumes:
         - name: provisioning
           configMap:
             name: grafana-provisioning
             items:
-              - {key: datasource.yaml, path: datasources/prometheus.yaml}
-              - {key: dashboards.yaml, path: dashboards/provider.yaml}
+              - { key: datasource.yaml, path: datasources/prometheus.yaml }
+              - { key: dashboards.yaml, path: dashboards/provider.yaml }
         - name: dashboard
-          configMap: {name: grafana-dashboard}
+          configMap: { name: grafana-dashboard }
         - name: data
-          persistentVolumeClaim: {claimName: grafana-data}
+          persistentVolumeClaim: { claimName: grafana-data }
 ---
 apiVersion: v1
 kind: Service
@@ -302,5 +310,5 @@ metadata:
   name: grafana
   namespace: dip
 spec:
-  selector: {app: grafana}
-  ports: [{name: http, port: 3000, targetPort: 3000}]
+  selector: { app: grafana }
+  ports: [{ name: http, port: 3000, targetPort: 3000 }]

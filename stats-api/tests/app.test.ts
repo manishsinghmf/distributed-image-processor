@@ -29,7 +29,12 @@ const stats = {
   rabbitmqQueueDepth: 4,
   rabbitmqConsumers: 2,
 };
-const userToken = createAccessToken({ userId: "user-1", privateKey: process.env.JWT_PRIVATE_KEY!, issuer: env.JWT_ISSUER, audience: env.JWT_AUDIENCE });
+const userToken = createAccessToken({
+  userId: "user-1",
+  privateKey: process.env.JWT_PRIVATE_KEY!,
+  issuer: env.JWT_ISSUER,
+  audience: env.JWT_AUDIENCE,
+});
 
 describe("Stats API", () => {
   afterEach(() => vi.clearAllMocks());
@@ -44,7 +49,9 @@ describe("Stats API", () => {
   it("returns job totals, processing time, and RabbitMQ depth at /stats", async () => {
     mocks.getSystemStats.mockResolvedValue(stats);
 
-    const response = await request(app).get("/stats").set("Authorization", `Bearer ${userToken}`);
+    const response = await request(app)
+      .get("/stats")
+      .set("Authorization", `Bearer ${userToken}`);
 
     expect(response.status).toBe(200);
     expect(response.body).toEqual({ success: true, data: stats });
@@ -71,7 +78,9 @@ describe("Stats API", () => {
     });
     mocks.getSystemStats.mockRejectedValue(error);
 
-    const response = await request(app).get("/stats").set("Authorization", `Bearer ${userToken}`);
+    const response = await request(app)
+      .get("/stats")
+      .set("Authorization", `Bearer ${userToken}`);
 
     expect(response.status).toBe(503);
     expect(response.body).toMatchObject({
@@ -96,7 +105,9 @@ describe("Stats API", () => {
     mocks.getSystemStats.mockRejectedValue(new Error("unexpected failure"));
     vi.spyOn(console, "error").mockImplementation(() => undefined);
 
-    const response = await request(app).get("/stats").set("Authorization", `Bearer ${userToken}`);
+    const response = await request(app)
+      .get("/stats")
+      .set("Authorization", `Bearer ${userToken}`);
 
     expect(response.status).toBe(500);
     expect(response.body).toEqual({

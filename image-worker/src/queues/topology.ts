@@ -1,4 +1,3 @@
-
 import { env } from "../config/env.js";
 import { getRabbitChannel } from "./connection.js";
 

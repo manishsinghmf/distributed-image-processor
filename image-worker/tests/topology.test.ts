@@ -37,9 +37,13 @@ describe("setupQueueTopology", () => {
         },
       },
     );
-    expect(assertQueue).toHaveBeenNthCalledWith(3, "image.processing.dlq.test", {
-      durable: true,
-    });
+    expect(assertQueue).toHaveBeenNthCalledWith(
+      3,
+      "image.processing.dlq.test",
+      {
+        durable: true,
+      },
+    );
     expect(log).toHaveBeenCalledTimes(2);
   });
 

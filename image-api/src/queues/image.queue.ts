@@ -1,8 +1,4 @@
-
-import amqp, {
-  type ConfirmChannel,
-  type Connection,
-} from "amqplib";
+import amqp, { type ConfirmChannel } from "amqplib";
 
 import { env } from "../config/env.js";
 import type { ImageOperations } from "../types/imageOperations.js";
@@ -14,7 +10,6 @@ export interface ImageProcessingMessage {
   operations: ImageOperations;
 }
 
-let connection: Connection | undefined;
 let channel: ConfirmChannel | undefined;
 
 async function getChannel(): Promise<ConfirmChannel> {
@@ -22,15 +17,16 @@ async function getChannel(): Promise<ConfirmChannel> {
     return channel;
   }
 
-  const connection = await amqp.connect(env.RABBITMQ_URL);
+  const newConnection = await amqp.connect(env.RABBITMQ_URL);
 
-  channel = await connection.createConfirmChannel();
+  const newChannel = await newConnection.createConfirmChannel();
 
-  await channel.assertQueue(env.IMAGE_PROCESSING_QUEUE, {
+  await newChannel.assertQueue(env.IMAGE_PROCESSING_QUEUE, {
     durable: true,
   });
 
-  return channel;
+  channel = newChannel;
+  return newChannel;
 }
 
 export async function publishImageJob(

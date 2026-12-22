@@ -9,7 +9,13 @@ export default defineConfig({
     restoreMocks: true,
     coverage: {
       provider: "v8",
-      include: ["src/app.ts", "src/controllers/**/*.ts", "src/services/**/*.ts", "src/middleware/**/*.ts", "../packages/auth/index.js"],
+      include: [
+        "src/app.ts",
+        "src/controllers/**/*.ts",
+        "src/services/**/*.ts",
+        "src/middleware/**/*.ts",
+        "../packages/auth/index.js",
+      ],
       thresholds: { statements: 71, branches: 71, functions: 71, lines: 71 },
     },
   },

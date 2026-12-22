@@ -1,8 +1,4 @@
-
-import {
-  getRabbitChannel,
-  closeRabbitMQ,
-} from "../queues/connection.js";
+import { getRabbitChannel, closeRabbitMQ } from "../queues/connection.js";
 
 import { setupQueueTopology } from "../queues/topology.js";
 

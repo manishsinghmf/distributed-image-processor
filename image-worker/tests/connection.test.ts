@@ -14,7 +14,8 @@ function makeEventSource() {
     on: vi.fn((event: string, listener: Listener) => {
       listeners.set(event, listener);
     }),
-    emit: (event: string, ...args: unknown[]) => listeners.get(event)?.(...args),
+    emit: (event: string, ...args: unknown[]) =>
+      listeners.get(event)?.(...args),
   };
 }
 
@@ -86,7 +87,9 @@ describe("RabbitMQ connection lifecycle", () => {
     firstConnection.emit("close");
     const result = await getRabbitChannel();
 
-    expect(result).toBe(await secondConnection.createChannel.mock.results[0]?.value);
+    expect(result).toBe(
+      await secondConnection.createChannel.mock.results[0]?.value,
+    );
     expect(mocks.connect).toHaveBeenCalledTimes(2);
   });
 
@@ -108,7 +111,9 @@ describe("RabbitMQ connection lifecycle", () => {
     const channel = makeChannel();
     const connection = makeConnection(channel);
     mocks.connect.mockResolvedValue(connection);
-    const errorLog = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const errorLog = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
     await getRabbitChannel();
 
     connection.emit("error", new Error("connection error"));

@@ -1,0 +1,16 @@
+apiVersion: batch/v1
+kind: Job
+metadata: { name: image-migrate, namespace: dip }
+spec:
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: migrate
+          image: dip-image-api:local
+          imagePullPolicy: IfNotPresent
+          command: ["npx", "prisma", "migrate", "deploy"]
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                { secretKeyRef: { name: dip-secrets, key: DATABASE_URL } }

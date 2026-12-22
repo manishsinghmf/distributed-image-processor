@@ -170,12 +170,17 @@ kubectl -n "$namespace" rollout status deployment/postgres --timeout=180s
 kubectl -n "$namespace" rollout status deployment/rabbitmq --timeout=180s
 kubectl -n "$namespace" rollout status deployment/rustfs --timeout=180s
 
-# Jobs have immutable pod templates. Recreate these idempotent init/migration
-# jobs so they consume the ConfigMap/Secret generated above.
+# Jobs have immutable pod templates. Recreate these idempotent setup/migration
+# jobs so they consume the ConfigMap/Secret generated above. Prisma must run
+# before the Auth migration because both services share one database.
 kubectl -n "$namespace" delete job rustfs-init auth-migrate image-migrate --ignore-not-found --wait=true
+kubectl apply -f "$repo_root/infrastructure/kubernetes/storage-init.yaml"
+kubectl -n "$namespace" wait --for=condition=complete job/rustfs-init --timeout=180s
+kubectl apply -f "$repo_root/infrastructure/kubernetes/image-migrate.yaml"
+kubectl -n "$namespace" wait --for=condition=complete job/image-migrate --timeout=180s
+kubectl apply -f "$repo_root/infrastructure/kubernetes/auth-migrate.yaml"
+kubectl -n "$namespace" wait --for=condition=complete job/auth-migrate --timeout=180s
 kubectl apply -f "$repo_root/infrastructure/kubernetes/apps.yaml"
-kubectl -n "$namespace" wait --for=condition=complete \
-  job/rustfs-init job/auth-migrate job/image-migrate --timeout=180s
 kubectl -n "$namespace" rollout restart deployment/auth-api deployment/image-api deployment/image-worker deployment/stats-api
 for deployment in auth-api image-api image-worker stats-api; do
   kubectl -n "$namespace" rollout status "deployment/$deployment" --timeout=180s

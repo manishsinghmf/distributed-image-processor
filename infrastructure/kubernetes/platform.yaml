@@ -17,52 +17,59 @@ metadata:
 spec:
   replicas: 1
   selector:
-    matchLabels: {app: postgres}
+    matchLabels: { app: postgres }
   template:
     metadata:
-      labels: {app: postgres}
+      labels: { app: postgres }
     spec:
       containers:
         - name: postgres
           image: postgres:17-alpine
-          ports: [{containerPort: 5432}]
+          ports: [{ containerPort: 5432 }]
           env:
             - name: POSTGRES_DB
-              valueFrom: {configMapKeyRef: {name: dip-config, key: POSTGRES_DB}}
+              valueFrom:
+                { configMapKeyRef: { name: dip-config, key: POSTGRES_DB } }
             - name: POSTGRES_USER
-              valueFrom: {configMapKeyRef: {name: dip-config, key: POSTGRES_USER}}
+              valueFrom:
+                { configMapKeyRef: { name: dip-config, key: POSTGRES_USER } }
             - name: POSTGRES_PASSWORD
-              valueFrom: {secretKeyRef: {name: dip-secrets, key: POSTGRES_PASSWORD}}
+              valueFrom:
+                { secretKeyRef: { name: dip-secrets, key: POSTGRES_PASSWORD } }
           resources:
-            requests: {cpu: 100m, memory: 256Mi}
-            limits: {cpu: "1", memory: 1Gi}
+            requests: { cpu: 100m, memory: 256Mi }
+            limits: { cpu: "1", memory: 1Gi }
           readinessProbe:
-            exec: {command: ["sh", "-c", "pg_isready -U $POSTGRES_USER -d $POSTGRES_DB"]}
+            exec:
+              {
+                command:
+                  ["sh", "-c", "pg_isready -U $POSTGRES_USER -d $POSTGRES_DB"],
+              }
             initialDelaySeconds: 5
             periodSeconds: 5
-          volumeMounts: [{name: data, mountPath: /var/lib/postgresql/data}]
+          volumeMounts: [{ name: data, mountPath: /var/lib/postgresql/data }]
       volumes:
         - name: data
-          persistentVolumeClaim: {claimName: postgres-data}
+          persistentVolumeClaim: { claimName: postgres-data }
 ---
 apiVersion: v1
 kind: Service
-metadata: {name: postgres, namespace: dip}
+metadata: { name: postgres, namespace: dip }
 spec:
-  selector: {app: postgres}
-  ports: [{port: 5432, targetPort: 5432}]
+  selector: { app: postgres }
+  ports: [{ port: 5432, targetPort: 5432 }]
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
-metadata: {name: rabbitmq-data, namespace: dip}
+metadata: { name: rabbitmq-data, namespace: dip }
 spec:
   accessModes: [ReadWriteOnce]
   resources:
-    requests: {storage: 2Gi}
+    requests: { storage: 2Gi }
 ---
 apiVersion: v1
 kind: ConfigMap
-metadata: {name: rabbitmq-config, namespace: dip}
+metadata: { name: rabbitmq-config, namespace: dip }
 data:
   enabled_plugins: "[rabbitmq_management,rabbitmq_prometheus]."
   rabbitmq.conf: |
@@ -71,35 +78,42 @@ data:
 ---
 apiVersion: apps/v1
 kind: Deployment
-metadata: {name: rabbitmq, namespace: dip}
+metadata: { name: rabbitmq, namespace: dip }
 spec:
   replicas: 1
   selector:
-    matchLabels: {app: rabbitmq}
+    matchLabels: { app: rabbitmq }
   template:
     metadata:
-      labels: {app: rabbitmq}
+      labels: { app: rabbitmq }
     spec:
       containers:
         - name: rabbitmq
           image: rabbitmq:3-management
-          ports: [{containerPort: 5672}, {containerPort: 15672}, {containerPort: 15692}]
+          ports:
+            [
+              { containerPort: 5672 },
+              { containerPort: 15672 },
+              { containerPort: 15692 },
+            ]
           env:
             - name: RABBITMQ_DEFAULT_USER
-              valueFrom: {secretKeyRef: {name: dip-secrets, key: RABBITMQ_USER}}
+              valueFrom:
+                { secretKeyRef: { name: dip-secrets, key: RABBITMQ_USER } }
             - name: RABBITMQ_DEFAULT_PASS
-              valueFrom: {secretKeyRef: {name: dip-secrets, key: RABBITMQ_PASSWORD}}
+              valueFrom:
+                { secretKeyRef: { name: dip-secrets, key: RABBITMQ_PASSWORD } }
           resources:
-            requests: {cpu: 100m, memory: 256Mi}
-            limits: {cpu: "1", memory: 1Gi}
+            requests: { cpu: 100m, memory: 256Mi }
+            limits: { cpu: "1", memory: 1Gi }
           readinessProbe:
-            exec: {command: ["rabbitmq-diagnostics", "-q", "ping"]}
+            exec: { command: ["rabbitmq-diagnostics", "-q", "ping"] }
             initialDelaySeconds: 20
             periodSeconds: 10
             timeoutSeconds: 10
             failureThreshold: 6
           volumeMounts:
-            - {name: data, mountPath: /var/lib/rabbitmq}
+            - { name: data, mountPath: /var/lib/rabbitmq }
             - name: config
               mountPath: /etc/rabbitmq/enabled_plugins
               subPath: enabled_plugins
@@ -110,62 +124,64 @@ spec:
               readOnly: true
       volumes:
         - name: data
-          persistentVolumeClaim: {claimName: rabbitmq-data}
+          persistentVolumeClaim: { claimName: rabbitmq-data }
         - name: config
-          configMap: {name: rabbitmq-config}
+          configMap: { name: rabbitmq-config }
 ---
 apiVersion: v1
 kind: Service
-metadata: {name: rabbitmq, namespace: dip}
+metadata: { name: rabbitmq, namespace: dip }
 spec:
-  selector: {app: rabbitmq}
+  selector: { app: rabbitmq }
   ports:
-    - {name: amqp, port: 5672}
-    - {name: management, port: 15672}
-    - {name: prometheus, port: 15692}
+    - { name: amqp, port: 5672 }
+    - { name: management, port: 15672 }
+    - { name: prometheus, port: 15692 }
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
-metadata: {name: rustfs-data, namespace: dip}
+metadata: { name: rustfs-data, namespace: dip }
 spec:
   accessModes: [ReadWriteOnce]
   resources:
-    requests: {storage: 10Gi}
+    requests: { storage: 10Gi }
 ---
 apiVersion: apps/v1
 kind: Deployment
-metadata: {name: rustfs, namespace: dip}
+metadata: { name: rustfs, namespace: dip }
 spec:
   replicas: 1
   selector:
-    matchLabels: {app: rustfs}
+    matchLabels: { app: rustfs }
   template:
     metadata:
-      labels: {app: rustfs}
+      labels: { app: rustfs }
     spec:
       containers:
         - name: rustfs
           image: rustfs/rustfs:latest
           args: ["--address", ":9000", "/data"]
-          ports: [{containerPort: 9000}, {containerPort: 9001}]
+          ports: [{ containerPort: 9000 }, { containerPort: 9001 }]
           env:
             - name: RUSTFS_ACCESS_KEY
-              valueFrom: {secretKeyRef: {name: dip-secrets, key: RUSTFS_ACCESS_KEY}}
+              valueFrom:
+                { secretKeyRef: { name: dip-secrets, key: RUSTFS_ACCESS_KEY } }
             - name: RUSTFS_SECRET_KEY
-              valueFrom: {secretKeyRef: {name: dip-secrets, key: RUSTFS_SECRET_KEY}}
+              valueFrom:
+                { secretKeyRef: { name: dip-secrets, key: RUSTFS_SECRET_KEY } }
           resources:
-            requests: {cpu: 100m, memory: 256Mi}
-            limits: {cpu: "1", memory: 1Gi}
-          volumeMounts: [{name: data, mountPath: /data}]
+            requests: { cpu: 100m, memory: 256Mi }
+            limits: { cpu: "1", memory: 1Gi }
+          volumeMounts: [{ name: data, mountPath: /data }]
       volumes:
         - name: data
-          persistentVolumeClaim: {claimName: rustfs-data}
+          persistentVolumeClaim: { claimName: rustfs-data }
 ---
 apiVersion: v1
 kind: Service
-metadata: {name: rustfs, namespace: dip}
+metadata: { name: rustfs, namespace: dip }
 spec:
-  selector: {app: rustfs}
+  selector: { app: rustfs }
   ports:
-    - {name: s3, port: 9000}
-    - {name: console, port: 9001}
+    - { name: s3, port: 9000 }
+    - { name: console, port: 9001 }

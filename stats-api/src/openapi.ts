@@ -12,11 +12,14 @@ const openApiDocument = {
   info: {
     title: "Distributed Image Processor API",
     version: "1.0.0",
-    description: "Combined API reference for image processing and system statistics.",
+    description:
+      "Combined API reference for image processing and system statistics.",
   },
   servers: [statsApiServer],
   components: {
-    securitySchemes: { BearerAuth: { type: "http", scheme: "bearer", bearerFormat: "JWT" } },
+    securitySchemes: {
+      BearerAuth: { type: "http", scheme: "bearer", bearerFormat: "JWT" },
+    },
   },
   tags: [
     { name: "Authentication", description: "User accounts and tokens" },
@@ -29,44 +32,124 @@ const openApiDocument = {
   paths: {
     "/auth/register": {
       post: {
-        tags: ["Authentication"], summary: "Register a user account", servers: [authApiServer], security: [],
-        requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["email", "password"], properties: { email: { type: "string", format: "email" }, password: { type: "string", minLength: 8 } } } } } },
-        responses: { "201": { description: "Account created" }, "400": errorResponse("Invalid credentials input."), "409": errorResponse("Email is already registered.") },
+        tags: ["Authentication"],
+        summary: "Register a user account",
+        servers: [authApiServer],
+        security: [],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["email", "password"],
+                properties: {
+                  email: { type: "string", format: "email" },
+                  password: { type: "string", minLength: 8 },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          "201": { description: "Account created" },
+          "400": errorResponse("Invalid credentials input."),
+          "409": errorResponse("Email is already registered."),
+        },
       },
     },
     "/auth/login": {
       post: {
-        tags: ["Authentication"], summary: "Log in and obtain access and refresh tokens", servers: [authApiServer], security: [],
-        requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["email", "password"], properties: { email: { type: "string", format: "email" }, password: { type: "string", minLength: 8 } } } } } },
-        responses: { "200": { description: "Tokens and user profile" }, "401": errorResponse("Invalid email or password."), "400": errorResponse("Invalid credentials input.") },
+        tags: ["Authentication"],
+        summary: "Log in and obtain access and refresh tokens",
+        servers: [authApiServer],
+        security: [],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["email", "password"],
+                properties: {
+                  email: { type: "string", format: "email" },
+                  password: { type: "string", minLength: 8 },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          "200": { description: "Tokens and user profile" },
+          "401": errorResponse("Invalid email or password."),
+          "400": errorResponse("Invalid credentials input."),
+        },
       },
     },
     "/auth/refresh": {
       post: {
-        tags: ["Authentication"], summary: "Rotate a refresh token", servers: [authApiServer], security: [],
-        requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["refreshToken"], properties: { refreshToken: { type: "string" } } } } } },
-        responses: { "200": { description: "Rotated access and refresh tokens" }, "401": errorResponse("Refresh token is invalid, expired, or already used.") },
+        tags: ["Authentication"],
+        summary: "Rotate a refresh token",
+        servers: [authApiServer],
+        security: [],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["refreshToken"],
+                properties: { refreshToken: { type: "string" } },
+              },
+            },
+          },
+        },
+        responses: {
+          "200": { description: "Rotated access and refresh tokens" },
+          "401": errorResponse(
+            "Refresh token is invalid, expired, or already used.",
+          ),
+        },
       },
     },
     "/auth/logout": {
       post: {
-        tags: ["Authentication"], summary: "Revoke a refresh token", servers: [authApiServer], security: [],
-        requestBody: { required: true, content: { "application/json": { schema: { type: "object", required: ["refreshToken"], properties: { refreshToken: { type: "string" } } } } } },
+        tags: ["Authentication"],
+        summary: "Revoke a refresh token",
+        servers: [authApiServer],
+        security: [],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["refreshToken"],
+                properties: { refreshToken: { type: "string" } },
+              },
+            },
+          },
+        },
         responses: { "204": { description: "Refresh token revoked" } },
       },
     },
     "/auth/me": {
       get: {
-        tags: ["Authentication"], summary: "Get the current account", servers: [authApiServer], security: bearerSecurity,
-        responses: { "200": { description: "Authenticated user profile" }, "401": errorResponse("Authentication required.") },
+        tags: ["Authentication"],
+        summary: "Get the current account",
+        servers: [authApiServer],
+        security: bearerSecurity,
+        responses: {
+          "200": { description: "Authenticated user profile" },
+          "401": errorResponse("Authentication required."),
+        },
       },
     },
     "/health": {
       get: {
         tags: ["Health"],
         summary: "Check service health",
-        description:
-          "Choose an API server to check that service's health.",
+        description: "Choose an API server to check that service's health.",
         servers: [imageApiServer, statsApiServer, authApiServer],
         responses: {
           "200": {
@@ -180,7 +263,9 @@ const openApiDocument = {
         responses: {
           "200": {
             description: "Processed image bytes",
-            content: { "image/*": { schema: { type: "string", format: "binary" } } },
+            content: {
+              "image/*": { schema: { type: "string", format: "binary" } },
+            },
           },
           "400": errorResponse("The job ID is invalid."),
           "404": errorResponse("Image job not found."),

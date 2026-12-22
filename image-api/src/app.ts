@@ -19,7 +19,11 @@ app.get("/health", (req, res) => {
   });
 });
 
-const requireAuth = createAuthMiddleware({ publicKey: env.JWT_PUBLIC_KEY, issuer: env.JWT_ISSUER, audience: env.JWT_AUDIENCE });
+const requireAuth = createAuthMiddleware({
+  publicKey: env.JWT_PUBLIC_KEY,
+  issuer: env.JWT_ISSUER,
+  audience: env.JWT_AUDIENCE,
+});
 app.use("/api/images", requireAuth, imageRoutes);
 app.use("/jobs", requireAuth, jobRoutes);
 

@@ -1,9 +1,5 @@
-
 import { Router } from "express";
-import {
-  uploadImage,
-  getImageJob,
-} from "../controllers/image.controller.js";
+import { uploadImage, getImageJob } from "../controllers/image.controller.js";
 import { upload } from "../middlewares/upload.js";
 
 const router = Router();

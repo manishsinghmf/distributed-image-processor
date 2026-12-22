@@ -41,7 +41,11 @@ services:
     ports: ["127.0.0.1:5672:5672", "127.0.0.1:15672:15672"]
     volumes: [rabbitmq-data:/var/lib/rabbitmq]
     healthcheck:
-      test: ["CMD-SHELL", "rabbitmq-diagnostics -q ping && rabbitmq-diagnostics -q check_port_connectivity"]
+      test:
+        [
+          "CMD-SHELL",
+          "rabbitmq-diagnostics -q ping && rabbitmq-diagnostics -q check_port_connectivity",
+        ]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -82,16 +86,26 @@ services:
     restart: "no"
 
   auth-migrate:
-    build: { context: ., dockerfile: Dockerfile.service, args: { SERVICE: auth-api } }
+    build:
+      {
+        context: .,
+        dockerfile: Dockerfile.service,
+        args: { SERVICE: auth-api },
+      }
     command: ["node", "dist/scripts/migrate.js"]
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-dip}:${POSTGRES_PASSWORD:-dip-local-password}@postgres:5432/${POSTGRES_DB:-dip}
     depends_on:
-      postgres: { condition: service_healthy }
+      image-migrate: { condition: service_completed_successfully }
     restart: "no"
 
   image-migrate:
-    build: { context: ., dockerfile: Dockerfile.service, args: { SERVICE: image-api } }
+    build:
+      {
+        context: .,
+        dockerfile: Dockerfile.service,
+        args: { SERVICE: image-api },
+      }
     command: ["npx", "prisma", "migrate", "deploy"]
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-dip}:${POSTGRES_PASSWORD:-dip-local-password}@postgres:5432/${POSTGRES_DB:-dip}
@@ -100,7 +114,12 @@ services:
     restart: "no"
 
   auth-api:
-    build: { context: ., dockerfile: Dockerfile.service, args: { SERVICE: auth-api } }
+    build:
+      {
+        context: .,
+        dockerfile: Dockerfile.service,
+        args: { SERVICE: auth-api },
+      }
     environment:
       <<: *app-env
       PORT: 4002
@@ -113,7 +132,12 @@ services:
       auth-migrate: { condition: service_completed_successfully }
 
   image-api:
-    build: { context: ., dockerfile: Dockerfile.service, args: { SERVICE: image-api } }
+    build:
+      {
+        context: .,
+        dockerfile: Dockerfile.service,
+        args: { SERVICE: image-api },
+      }
     environment: { <<: *app-env, PORT: 4001 }
     ports: ["127.0.0.1:4001:4001"]
     depends_on:
@@ -123,7 +147,12 @@ services:
       image-migrate: { condition: service_completed_successfully }
 
   image-worker:
-    build: { context: ., dockerfile: Dockerfile.service, args: { SERVICE: image-worker } }
+    build:
+      {
+        context: .,
+        dockerfile: Dockerfile.service,
+        args: { SERVICE: image-worker },
+      }
     environment:
       <<: *app-env
       WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-2}
@@ -139,8 +168,19 @@ services:
       image-migrate: { condition: service_completed_successfully }
 
   stats-api:
-    build: { context: ., dockerfile: Dockerfile.service, args: { SERVICE: stats-api } }
-    environment: { <<: *app-env, PORT: 4003, IMAGE_API_BASE_URL: http://localhost:4001, AUTH_API_BASE_URL: http://localhost:4002 }
+    build:
+      {
+        context: .,
+        dockerfile: Dockerfile.service,
+        args: { SERVICE: stats-api },
+      }
+    environment:
+      {
+        <<: *app-env,
+        PORT: 4003,
+        IMAGE_API_BASE_URL: http://localhost:4001,
+        AUTH_API_BASE_URL: http://localhost:4002,
+      }
     ports: ["127.0.0.1:4003:4003"]
     restart: unless-stopped
     depends_on:

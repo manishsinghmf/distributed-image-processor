@@ -1,4 +1,10 @@
-import { createHash, randomBytes, randomUUID, timingSafeEqual, scrypt as nodeScrypt } from "node:crypto";
+import {
+  createHash,
+  randomBytes,
+  randomUUID,
+  timingSafeEqual,
+  scrypt as nodeScrypt,
+} from "node:crypto";
 import { promisify } from "node:util";
 import { createAccessToken } from "@dip/auth";
 import pool from "../db/pool.js";
@@ -20,7 +26,10 @@ export async function hashPassword(password: string): Promise<string> {
   return `scrypt$${salt}$${key.toString("hex")}`;
 }
 
-async function verifyPassword(password: string, encoded: string | undefined): Promise<boolean> {
+async function verifyPassword(
+  password: string,
+  encoded: string | undefined,
+): Promise<boolean> {
   const [, salt, expectedHex] = encoded?.split("$") ?? [];
   if (!salt || !expectedHex || !/^[a-f0-9]{128}$/i.test(expectedHex)) {
     await scrypt(password, DUMMY_SALT, 64);
@@ -36,7 +45,13 @@ function hashRefreshToken(token: string): string {
 }
 
 function issueAccessToken(user: PublicUser): string {
-  return createAccessToken({ userId: user.id, privateKey: env.JWT_PRIVATE_KEY, issuer: env.JWT_ISSUER, audience: env.JWT_AUDIENCE, expiresInSeconds: env.ACCESS_TOKEN_TTL_SECONDS });
+  return createAccessToken({
+    userId: user.id,
+    privateKey: env.JWT_PRIVATE_KEY,
+    issuer: env.JWT_ISSUER,
+    audience: env.JWT_AUDIENCE,
+    expiresInSeconds: env.ACCESS_TOKEN_TTL_SECONDS,
+  });
 }
 
 async function createRefreshSession(userId: string): Promise<string> {
@@ -49,11 +64,23 @@ async function createRefreshSession(userId: string): Promise<string> {
   return token;
 }
 
-function tokenResponse(user: PublicUser, accessToken: string, refreshToken: string) {
-  return { user, accessToken, refreshToken, expiresIn: env.ACCESS_TOKEN_TTL_SECONDS };
+function tokenResponse(
+  user: PublicUser,
+  accessToken: string,
+  refreshToken: string,
+) {
+  return {
+    user,
+    accessToken,
+    refreshToken,
+    expiresIn: env.ACCESS_TOKEN_TTL_SECONDS,
+  };
 }
 
-export async function register(email: string, password: string): Promise<PublicUser> {
+export async function register(
+  email: string,
+  password: string,
+): Promise<PublicUser> {
   const userId = randomUUID();
   const passwordHash = await hashPassword(password);
   const result = await pool.query<PublicUser>(
@@ -77,7 +104,11 @@ export async function login(email: string, password: string) {
 }
 
 export async function refresh(refreshToken: string) {
-  const result = await pool.query<{ id: string; user_id: string; email: string }>(
+  const result = await pool.query<{
+    id: string;
+    user_id: string;
+    email: string;
+  }>(
     `UPDATE auth_refresh_sessions AS session SET revoked_at = NOW()
      FROM auth_users AS account
      WHERE session.token_hash = $1 AND session.user_id = account.id
@@ -98,4 +129,3 @@ export async function logout(refreshToken: string): Promise<void> {
     [hashRefreshToken(refreshToken)],
   );
 }
-

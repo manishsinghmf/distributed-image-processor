@@ -1,14 +1,9 @@
-
 import multer from "multer";
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 
-const uploadDirectory = path.resolve(
-  process.cwd(),
-  "storage",
-  "originals"
-);
+const uploadDirectory = path.resolve(process.cwd(), "storage", "originals");
 
 mkdirSync(uploadDirectory, { recursive: true });
 
@@ -30,15 +25,9 @@ const storage = multer.diskStorage({
   },
 });
 
-const fileFilter: multer.Options["fileFilter"] = (
-  _req,
-  file,
-  callback
-) => {
+const fileFilter: multer.Options["fileFilter"] = (_req, file, callback) => {
   if (!mimeExtensions[file.mimetype]) {
-    return callback(
-      new Error("Only JPEG, PNG and WebP images are allowed")
-    );
+    return callback(new Error("Only JPEG, PNG and WebP images are allowed"));
   }
 
   callback(null, true);

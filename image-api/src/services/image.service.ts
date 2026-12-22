@@ -1,4 +1,3 @@
-
 import { readFile } from "node:fs/promises";
 
 import { createImageJob } from "../repositories/image.repository.js";
@@ -43,10 +42,7 @@ export async function uploadImage(
       return job;
     } catch (databaseError) {
       await deleteObject(originalRustfsKey).catch((cleanupError) => {
-        console.error(
-          "Failed to clean up RustFS object:",
-          cleanupError,
-        );
+        console.error("Failed to clean up RustFS object:", cleanupError);
       });
 
       throw databaseError;

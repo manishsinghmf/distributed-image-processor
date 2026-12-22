@@ -1,0 +1,44 @@
+{
+  "name": "distributed-image-processor",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "workspaces": [
+    "auth-api",
+    "image-api",
+    "image-worker",
+    "stats-api",
+    "packages/auth"
+  ],
+  "overrides": {
+    "effect": "3.22.1",
+    "mysql2": "3.27.0"
+  },
+  "scripts": {
+    "dev": "docker compose up --build",
+    "start": "docker compose up",
+    "stack:up": "docker compose up --build",
+    "stack:down": "docker compose down",
+    "stack:logs": "docker compose logs --follow",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "build": "npm run build --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "test:watch": "npm run test:watch --workspaces --if-present --parallel",
+    "test:coverage": "npm run test:coverage --workspaces --if-present",
+    "check": "npm run format:check && npm run lint && npm run build && npm test"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
+    "globals": "^17.15.1",
+    "prettier": "^3.10.3",
+    "typescript-eslint": "^8.77.0"
+  }
+}

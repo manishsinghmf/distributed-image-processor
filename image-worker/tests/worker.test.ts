@@ -19,7 +19,9 @@ import { startWorker } from "../src/worker.js";
 describe("startWorker", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.query.mockResolvedValue({ rows: [{ database: "image_worker_test" }] });
+    mocks.query.mockResolvedValue({
+      rows: [{ database: "image_worker_test" }],
+    });
     mocks.setupQueueTopology.mockResolvedValue(undefined);
     mocks.startImageConsumer.mockResolvedValue(undefined);
   });

@@ -24,14 +24,18 @@ vi.mock("../src/storage/rustfs.js", () => ({
 
 import app from "../src/app.js";
 
-const authToken = createAccessToken({ userId: "user-1", privateKey: process.env.JWT_PRIVATE_KEY!, issuer: env.JWT_ISSUER, audience: env.JWT_AUDIENCE });
+const authToken = createAccessToken({
+  userId: "user-1",
+  privateKey: process.env.JWT_PRIVATE_KEY!,
+  issuer: env.JWT_ISSUER,
+  audience: env.JWT_AUDIENCE,
+});
 const authHeader = { Authorization: `Bearer ${authToken}` };
 
 describe("Image API", () => {
   afterEach(async () => {
     const uploadedFile = mocks.uploadImage.mock.calls[0]?.[0] as
-      | Express.Multer.File
-      | undefined;
+      Express.Multer.File | undefined;
     if (uploadedFile?.path) {
       await unlink(uploadedFile.path).catch(() => undefined);
     }
@@ -76,13 +80,17 @@ describe("Image API", () => {
     expect(response.status).toBe(201);
     expect(response.body).toMatchObject({
       success: true,
-      data: { id: "job-123", originalFilename: "sample.png", status: "PENDING" },
+      data: {
+        id: "job-123",
+        originalFilename: "sample.png",
+        status: "PENDING",
+      },
     });
     expect(mocks.uploadImage).toHaveBeenCalledOnce();
-    expect(mocks.uploadImage).toHaveBeenCalledWith(
-      expect.any(Object),
-      { resize: { width: 800, height: 600 }, grayscale: true },
-    );
+    expect(mocks.uploadImage).toHaveBeenCalledWith(expect.any(Object), {
+      resize: { width: 800, height: 600 },
+      grayscale: true,
+    });
   });
 
   it("accepts processing options submitted as multipart JSON", async () => {
@@ -111,7 +119,10 @@ describe("Image API", () => {
       });
 
     expect(response.status).toBe(201);
-    expect(mocks.uploadImage).toHaveBeenCalledWith(expect.any(Object), operations);
+    expect(mocks.uploadImage).toHaveBeenCalledWith(
+      expect.any(Object),
+      operations,
+    );
   });
 
   it("rejects invalid processing options and does not create a job", async () => {
@@ -151,7 +162,9 @@ describe("Image API", () => {
     const job = { id: "job-123", status: "COMPLETED" };
     mocks.findUnique.mockResolvedValue(job);
 
-    const response = await request(app).get("/api/images/job-123").set(authHeader);
+    const response = await request(app)
+      .get("/api/images/job-123")
+      .set(authHeader);
 
     expect(response.status).toBe(200);
     expect(response.body).toEqual({ success: true, data: job });
@@ -159,17 +172,31 @@ describe("Image API", () => {
   });
 
   it("allows any authenticated user to access image jobs", async () => {
-    const otherUserToken = createAccessToken({ userId: "user-2", privateKey: process.env.JWT_PRIVATE_KEY!, issuer: env.JWT_ISSUER, audience: env.JWT_AUDIENCE });
-    mocks.findUnique.mockResolvedValue({ id: "shared-job", status: "COMPLETED" });
-    const response = await request(app).get("/api/images/shared-job").set("Authorization", `Bearer ${otherUserToken}`);
+    const otherUserToken = createAccessToken({
+      userId: "user-2",
+      privateKey: process.env.JWT_PRIVATE_KEY!,
+      issuer: env.JWT_ISSUER,
+      audience: env.JWT_AUDIENCE,
+    });
+    mocks.findUnique.mockResolvedValue({
+      id: "shared-job",
+      status: "COMPLETED",
+    });
+    const response = await request(app)
+      .get("/api/images/shared-job")
+      .set("Authorization", `Bearer ${otherUserToken}`);
     expect(response.status).toBe(200);
-    expect(mocks.findUnique).toHaveBeenCalledWith({ where: { id: "shared-job" } });
+    expect(mocks.findUnique).toHaveBeenCalledWith({
+      where: { id: "shared-job" },
+    });
   });
 
   it("returns 404 when the requested job does not exist", async () => {
     mocks.findUnique.mockResolvedValue(null);
 
-    const response = await request(app).get("/api/images/missing-job").set(authHeader);
+    const response = await request(app)
+      .get("/api/images/missing-job")
+      .set(authHeader);
 
     expect(response.status).toBe(404);
     expect(response.body).toMatchObject({
@@ -200,7 +227,9 @@ describe("Image API", () => {
     });
     mocks.downloadObject.mockResolvedValue(image);
 
-    const response = await request(app).get("/jobs/job-123/result").set(authHeader);
+    const response = await request(app)
+      .get("/jobs/job-123/result")
+      .set(authHeader);
 
     expect(response.status).toBe(200);
     expect(response.headers["content-type"]).toMatch(/image\/png/);
@@ -213,7 +242,9 @@ describe("Image API", () => {
   it("returns 404 when the result job does not exist", async () => {
     mocks.findUnique.mockResolvedValue(null);
 
-    const response = await request(app).get("/jobs/missing-job/result").set(authHeader);
+    const response = await request(app)
+      .get("/jobs/missing-job/result")
+      .set(authHeader);
 
     expect(response.status).toBe(404);
     expect(response.body).toMatchObject({
@@ -232,7 +263,9 @@ describe("Image API", () => {
         processedRustfsKey: null,
       });
 
-      const response = await request(app).get("/jobs/job-123/result").set(authHeader);
+      const response = await request(app)
+        .get("/jobs/job-123/result")
+        .set(authHeader);
 
       expect(response.status).toBe(409);
       expect(response.body).toMatchObject({
@@ -251,7 +284,9 @@ describe("Image API", () => {
       processedRustfsKey: null,
     });
 
-    const response = await request(app).get("/jobs/job-123/result").set(authHeader);
+    const response = await request(app)
+      .get("/jobs/job-123/result")
+      .set(authHeader);
 
     expect(response.status).toBe(409);
     expect(response.body.message).toBe("Image result is not available");
