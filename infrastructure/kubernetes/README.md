@@ -151,6 +151,50 @@ kubectl -n dip get deployment image-worker --watch
 
 After stopping the load, HPA should reduce replicas toward the minimum of 2.
 
+## Prometheus and Grafana
+
+Prometheus scrapes the Stats API's Prometheus text endpoint every 15 seconds.
+Grafana uses Prometheus as a provisioned data source and loads the dashboard
+from `grafana-dashboard.json`. Prometheus and Grafana each have a PVC and are
+ClusterIP-only Services; use port-forwarding for local browser access.
+
+`/metrics` is intentionally available without a user JWT for internal
+Prometheus scraping. The Stats API has no external Service or Ingress, while
+the user-facing `/stats` endpoint remains JWT-protected. In a shared cluster,
+add a supported network restriction or scrape authentication before exposing
+this endpoint to other workloads.
+
+The Stats API source changed to allow scraping, so rebuild and load that image
+before deploying monitoring:
+
+```sh
+docker build -f Dockerfile.service --build-arg SERVICE=stats-api -t dip-stats-api:local .
+kind load docker-image dip-stats-api:local --name dip-cluster
+kubectl -n dip rollout restart deployment/stats-api
+kubectl -n dip rollout status deployment/stats-api --timeout=180s
+./infrastructure/kubernetes/deploy-monitoring.sh
+```
+
+The monitoring deploy script creates/updates the dashboard ConfigMap and
+applies Prometheus and Grafana. Check their Pods and Services:
+
+```sh
+kubectl -n dip get deployments,pods,services,pvc
+kubectl -n dip port-forward svc/prometheus 9090:9090
+```
+
+Open `http://localhost:9090/targets` and confirm the `stats-api` target is
+`UP`. Stop that port-forward with Ctrl+C, then open Grafana:
+
+```sh
+kubectl -n dip port-forward svc/grafana 3000:3000
+```
+
+Visit `http://localhost:3000`. Anonymous access is configured as Viewer for
+this local port-forward workflow; the provisioned Distributed Image Processor
+dashboard is in its folder. Metrics Server (used by HPA and `kubectl top`) and
+Prometheus (time-series storage and queries) serve different purposes.
+
 ## Configuration and secret handling
 
 Non-secret settings such as the database name/user, queue, RustFS bucket and
